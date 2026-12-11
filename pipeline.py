@@ -178,6 +178,7 @@ def scene_source(cut, style, used, credits, block):
     if q and not MOCK:
         try:
             found = commons_file(q) if cut.get("photo_file") else commons_search(q)
+            print(f"  사진 검색 '{q}': 쓸 수 있는 사진 {len(found)}장")
             for cand in found:
                 if cand["url"] in used or any(b.lower() in cand["title"].lower() for b in block):
                     continue
@@ -432,12 +433,12 @@ def main(script_path):
 
 
 if __name__ == "__main__":
-    if not FONT_BLACK or not FONT_BOLD:
-        sys.exit("한글 폰트(Noto Sans CJK)를 찾지 못했습니다.")
     if len(sys.argv) > 2 and sys.argv[1] == "--photo-test":
         res = commons_search(sys.argv[2])
         print(f"'{sys.argv[2]}' 쓸 수 있는 사진 {len(res)}장")
         for r in res[:10]:
             print(f"- {r['title']} | {r['license']} | {r['author'][:40]}\n  {r['page']}")
         sys.exit(0)
+    if not FONT_BLACK or not FONT_BOLD:
+        sys.exit("한글 폰트(Noto Sans CJK)를 찾지 못했습니다.")
     main(sys.argv[1])
