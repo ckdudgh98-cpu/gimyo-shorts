@@ -78,7 +78,7 @@
     },
     {
       "narration": "속옷 차림의 두 사람이, 불 피운 흔적 옆에 있었습니다.",
-      "video_query": "dark snowy forest night",
+      "video_query": "snow forest night winter dark",
       "image_prompt": "a small circle of cold black charcoal and grey ash on trampled snow at the foot of a giant pine trunk, dead embers only, frost covering the ash, broken branches around, night, moonlight, no flames, no fire, no smoke, no glow, no people"
     },
     {
@@ -87,7 +87,7 @@
       "fx": [
         "snow"
       ],
-      "video_query": "snowy mountain slope night"
+      "video_query": "snow slope winter night blizzard"
     },
     {
       "narration": "석 달 뒤, 눈이 녹은 계곡에서 마지막 네 명이 나옵니다.",
@@ -131,7 +131,7 @@
       "fx": [
         "snow"
       ],
-      "video_query": "avalanche snow mountain"
+      "video_query": "avalanche snow"
     },
     {
       "narration": "도중에 돌아간 단 한 사람만이, 살아남았습니다.",

@@ -196,7 +196,19 @@ def pixabay_video(query, used, credits):
         {"key": k, "q": query[:100], "video_type": "film", "per_page": "15", "safesearch": "true"})
     data = json.loads(http_get(url, timeout=30))
     print(f"  영상 검색 '{query}': {len(data.get('hits', []))}개")
-    for v in data.get("hits", []):
+    words = [w for w in query.lower().split() if len(w) > 2]
+    bad = {"sunset", "sunrise", "sun", "summer", "beach", "city", "autumn", "fall", "flower", "spring",
+           "woman", "man", "people", "girl", "boy", "fuji", "christmas", "sunny", "golden", "warm"}
+
+    def score(v):
+        tags = {t.strip() for t in v.get("tags", "").lower().split(",")}
+        text = " ".join(tags)
+        return sum(w in text for w in words) * 2 - sum(b in text for b in bad) * 5
+
+    hits = sorted(data.get("hits", []), key=score, reverse=True)
+    for v in hits:
+        if score(v) < 2:          # 검색어와 상관없는 영상은 쓰지 않음
+            break
         page = v.get("pageURL", "")
         if page in used:
             continue
@@ -451,7 +463,9 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     elif kind == "video":
         inputs += ["-stream_loop", "-1", "-i", str(src)]
         sc = (f"[1:v]scale={SCENE_W}:{SCENE_H}:force_original_aspect_ratio=increase,"
-              f"crop={SCENE_W}:{SCENE_H},fps={FPS},setpts=PTS-STARTPTS")
+              f"crop={SCENE_W}:{SCENE_H},fps={FPS},setpts=PTS-STARTPTS,"
+              f"eq=saturation=0.45:brightness=-0.07:contrast=1.1,"
+              f"colorbalance=rs=-0.08:bs=0.12:rm=-0.05:bm=0.08")
     else:  # graphic (PNG 연속 이미지)
         inputs += ["-framerate", str(FPS), "-i", str(src)]
         sc = f"[1:v]fps={FPS}"
