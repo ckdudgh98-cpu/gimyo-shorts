@@ -1,0 +1,202 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  :root { --red:#e3262f; --ice:#9fd4ff; --ink:#e9eef3; --dim:#7d8894; --bg0:#05080c; --bg1:#0c141d; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1080px; height:608px; overflow:hidden; background:var(--bg0);
+              font-family:"Noto Sans CJK KR","Noto Sans KR",sans-serif; color:var(--ink); }
+  #stage { position:absolute; inset:0; background:radial-gradient(120% 90% at 50% 45%, var(--bg1) 0%, var(--bg0) 70%); }
+  #grid  { position:absolute; inset:0; opacity:.55; }
+  #vig   { position:absolute; inset:0; box-shadow: inset 0 0 160px 40px rgba(0,0,0,.85); pointer-events:none; }
+  #grain { position:absolute; inset:0; opacity:.07; mix-blend-mode:overlay; }
+  .tag   { position:absolute; left:34px; top:26px; font-size:19px; letter-spacing:.32em; color:var(--dim);
+           font-weight:700; display:flex; align-items:center; gap:12px; }
+  .tag i { width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 12px var(--red); }
+  .scan  { position:absolute; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,rgba(159,212,255,.25),transparent); }
+  svg text { font-family:"Noto Sans CJK KR",sans-serif; }
+</style></head>
+<body>
+<div id="stage">
+  <svg id="grid" width="1080" height="608">
+    <defs><pattern id="g" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="rgba(160,190,220,.07)" stroke-width="1"/></pattern></defs>
+    <rect width="1080" height="608" fill="url(#g)"/>
+  </svg>
+  <svg id="scene" width="1080" height="608" style="position:absolute;inset:0"></svg>
+  <div class="scan" id="scan"></div>
+  <svg id="grain" width="1080" height="608"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/></filter>
+    <rect width="1080" height="608" filter="url(#n)"/></svg>
+  <div id="vig"></div>
+  <div class="tag"><i id="dot"></i><span id="tagtxt">CASE FILE</span></div>
+</div>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const S = document.getElementById("scene");
+const clamp = (x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease = x => 1-Math.pow(1-clamp(x),3);
+const easeIO = x => { x=clamp(x); return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2; };
+function el(tag, attrs={}, parent=S){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); parent.appendChild(e); return e; }
+function txt(x,y,s,size,attrs={},parent=S){ const t=el("text",{x,y,"font-size":size,fill:"#e9eef3","font-weight":700,...attrs},parent); t.textContent=s; return t; }
+const defs = el("defs");
+defs.innerHTML = `
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="glowR" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="therm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a3c"/><stop offset=".35" stop-color="#e3262f"/><stop offset="1" stop-color="#9fd4ff"/></linearGradient>
+  <radialGradient id="spot" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(255,255,255,.22)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>`;
+
+let G = window.G || {type:"counter", to:-30, from:0, suffix:"°C", label:"1959년 2월 1일 밤 · 추정 기온", tag:"CASE FILE · 1959"};
+let draw = null;
+
+/* ---------- 1. 숫자 카운터 (온도계) ---------- */
+function setupCounter(){
+  const g = el("g");
+  const tx=150, top=120, bot=470;
+  el("rect",{x:tx-16,y:top,width:32,height:bot-top,rx:16,fill:"rgba(255,255,255,.05)",stroke:"rgba(255,255,255,.18)","stroke-width":2},g);
+  const fill = el("rect",{x:tx-9,y:top+8,width:18,height:0,rx:9,fill:"url(#therm)",filter:"url(#glow)"},g);
+  el("circle",{cx:tx,cy:bot+26,r:30,fill:"rgba(255,255,255,.05)",stroke:"rgba(255,255,255,.18)","stroke-width":2},g);
+  const bulb = el("circle",{cx:tx,cy:bot+26,r:20,fill:"#9fd4ff",filter:"url(#glow)"},g);
+  const lo = Math.min(G.from,G.to)-10, hi = Math.max(G.from,G.to)+10;
+  const yOf = v => top+8 + (hi-v)/(hi-lo)*(bot-top-16);
+  for(let v=Math.ceil(lo/10)*10; v<=hi; v+=10){
+    el("line",{x1:tx+26,x2:tx+44,y1:yOf(v),y2:yOf(v),stroke:"rgba(255,255,255,.35)","stroke-width":2},g);
+    txt(tx+54,yOf(v)+8,`${v}°`,22,{fill:"#7d8894","font-weight":500},g);
+  }
+  const label = txt(330,175,G.label,34,{fill:"#9aa6b2","font-weight":500,"letter-spacing":"1"});
+  const line = el("line",{x1:330,y1:196,x2:330,y2:196,stroke:"#e3262f","stroke-width":3});
+  const num = txt(318,410,"0",250,{"font-weight":900,"letter-spacing":"-6",fill:"#e9eef3"});
+  const unit = txt(0,300,G.suffix||"",84,{"font-weight":700,fill:"#9fd4ff"});
+  return t=>{
+    const p = easeIO((t-.25)/1.6);
+    const v = G.from + (G.to-G.from)*p;
+    num.textContent = (Math.round(v)>0?"+":"") + Math.round(v);
+    const cold = clamp(-v/30);
+    num.setAttribute("fill", `rgb(${233-90*cold},${238-30*cold},${243+12*cold})`);
+    num.setAttribute("filter", p>.98?"url(#glow)":"");
+    unit.setAttribute("x", 330 + num.getComputedTextLength() + 12);
+    const fy = yOf(v); fill.setAttribute("y", fy); fill.setAttribute("height", Math.max(0,bot-fy));
+    label.setAttribute("opacity", ease(t/0.5));
+    line.setAttribute("x2", 330 + 520*ease((t-.15)/0.9));
+    bulb.setAttribute("r", 20 + 2*Math.sin(t*6));
+  };
+}
+
+/* ---------- 2. 거리 지도 ---------- */
+function setupDistance(){
+  // 등고선 지형
+  const topo = el("g",{opacity:.9});
+  for(let k=0;k<9;k++){
+    let d=""; const cx=560+Math.sin(k)*40, cy=300+Math.cos(k*1.3)*20, r0=60+k*38;
+    for(let a=0;a<=Math.PI*2+0.01;a+=Math.PI/48){
+      const r=r0*(1+.18*Math.sin(3*a+k*.7)+.08*Math.sin(7*a+k));
+      d+=(a?"L":"M")+(cx+r*Math.cos(a)*1.7).toFixed(1)+" "+(cy+r*Math.sin(a)*.9).toFixed(1);
+    }
+    el("path",{d:d+"Z",fill:"none",stroke:`rgba(120,170,210,${.10+.02*(k%3)})`,"stroke-width":1.4},topo);
+  }
+  const A={x:190,y:205}, B={x:880,y:420}, C={x:520,y:170};
+  const path = el("path",{d:`M${A.x} ${A.y} Q ${C.x} ${C.y} ${B.x} ${B.y}`,fill:"none",stroke:"#e3262f","stroke-width":5,"stroke-linecap":"round","stroke-dasharray":"14 12",filter:"url(#glow)"});
+  const L = path.getTotalLength();
+  const mask = el("path",{d:path.getAttribute("d"),fill:"none",stroke:"#05080c","stroke-width":12,"stroke-dasharray":`${L} ${L}`});
+  const head = el("circle",{r:9,fill:"#fff",filter:"url(#glowR)"});
+  function pin(p,label,icon){
+    const g=el("g",{transform:`translate(${p.x},${p.y})`});
+    const ring=el("circle",{r:20,fill:"none",stroke:"#e3262f","stroke-width":2},g);
+    el("circle",{r:13,fill:"#e9eef3"},g);
+    const ic=el("path",{d:icon,fill:"#0c141d"},g);
+    const chip=el("g",{transform:"translate(-60,34)"},g);
+    el("rect",{width:120,height:40,rx:8,fill:"rgba(10,16,24,.85)",stroke:"rgba(255,255,255,.25)"},chip);
+    txt(60,28,label,24,{"text-anchor":"middle"},chip);
+    return {g,ring};
+  }
+  const pa = pin(A,G.from||"텐트","M0 -8 L8 6 L-8 6 Z");
+  const pb = pin(B,G.to||"소나무","M0 -9 L7 3 L3 3 L6 8 L-6 8 L-3 3 L-7 3 Z");
+  // 거리 말풍선
+  const call = el("g");
+  el("line",{x1:535,y1:190,x2:535,y2:120,stroke:"rgba(255,255,255,.5)","stroke-width":2},call);
+  el("rect",{x:415,y:40,width:240,height:84,rx:12,fill:"rgba(227,38,47,.95)"},call);
+  const val = txt(535,104,G.value||"1.5km",58,{"text-anchor":"middle","font-weight":900},call);
+  // 축척/방위
+  const sc = el("g",{transform:"translate(40,560)"});
+  el("line",{x1:0,y1:0,x2:140,y2:0,stroke:"#9aa6b2","stroke-width":3},sc);
+  el("line",{x1:0,y1:-8,x2:0,y2:8,stroke:"#9aa6b2","stroke-width":3},sc); el("line",{x1:140,y1:-8,x2:140,y2:8,stroke:"#9aa6b2","stroke-width":3},sc);
+  txt(150,8,"500m",20,{fill:"#9aa6b2","font-weight":500},sc);
+  const nN = el("g",{transform:"translate(1010,90)"});
+  el("path",{d:"M0 -28 L10 10 L0 2 L-10 10 Z",fill:"#e9eef3"},nN); txt(0,40,"N",20,{"text-anchor":"middle",fill:"#9aa6b2"},nN);
+  return t=>{
+    const p = easeIO((t-.4)/1.8);
+    mask.setAttribute("stroke-dashoffset", -L*p);
+    const pt = path.getPointAtLength(L*p); head.setAttribute("cx",pt.x); head.setAttribute("cy",pt.y);
+    head.setAttribute("opacity", p>0&&p<1?1:0);
+    pa.g.setAttribute("opacity",ease(t/.4)); pb.g.setAttribute("opacity",ease((t-1.9)/.4));
+    [pa,pb].forEach((q,i)=>{const ph=(t*1.2+i*.5)%1; q.ring.setAttribute("r",14+26*ph); q.ring.setAttribute("opacity",1-ph);});
+    const c = ease((t-2.1)/.5);
+    call.setAttribute("opacity", c); call.setAttribute("transform", `translate(0,${(1-c)*24})`);
+    sc.setAttribute("opacity",ease(t/.6)); nN.setAttribute("opacity",ease(t/.6));
+  };
+}
+
+/* ---------- 3. 타임라인 ---------- */
+function setupTimeline(){
+  const items = G.items; const n=items.length; const x0=200,x1=880,y=330;
+  el("line",{x1:x0,x2:x1,y1:y,y2:y,stroke:"rgba(255,255,255,.15)","stroke-width":4});
+  const prog = el("line",{x1:x0,x2:x0,y1:y,y2:y,stroke:"#e3262f","stroke-width":4,filter:"url(#glow)"});
+  const nodes = items.map(([date,desc],i)=>{
+    const x = x0+(x1-x0)*(n===1?0:i/(n-1)); const last=i===n-1; const up = i%2===0;
+    const g=el("g");
+    const dot=el("circle",{cx:x,cy:y,r:12,fill:last?"#e3262f":"#e9eef3",filter:last?"url(#glowR)":""},g);
+    const card=el("g",{},g);
+    const cy = up? y-170 : y+40;
+    el("line",{x1:x,x2:x,y1:up?y-40:y+14,y2:up?y-14:y+40,stroke:"rgba(255,255,255,.35)","stroke-width":2},card);
+    el("rect",{x:x-130,y:cy,width:260,height:130,rx:12,fill:"rgba(12,20,29,.92)",stroke:last?"#e3262f":"rgba(255,255,255,.2)","stroke-width":last?3:1.5},card);
+    txt(x,cy+52,date,40,{"text-anchor":"middle","font-weight":900,fill:last?"#ff4b54":"#e9eef3"},card);
+    desc.split("\n").forEach((l,k)=>txt(x,cy+92+k*30,l,26,{"text-anchor":"middle",fill:"#b7c1cb","font-weight":500},card));
+    return {g,card,dot,up};
+  });
+  return t=>{
+    const p = ease((t-.2)/(0.55*n));
+    prog.setAttribute("x2", x0+(x1-x0)*p);
+    nodes.forEach((o,i)=>{
+      const a = ease((t-.3-0.55*i)/.45);
+      o.g.setAttribute("opacity",a);
+      o.card.setAttribute("transform",`translate(0,${(1-a)*(o.up?20:-20)})`);
+      o.dot.setAttribute("r", 4+8*a);
+    });
+  };
+}
+
+/* ---------- 4. 인원 ---------- */
+function setupPeople(){
+  const n=G.total||10, h=G.highlight||1, gap=88, sx=540-gap*(n-1)/2, y=250;
+  const spot=el("ellipse",{cx:sx+gap*(n-1),cy:y,rx:120,ry:170,fill:"url(#spot)",opacity:0});
+  const ppl=[];
+  for(let i=0;i<n;i++){
+    const g=el("g",{transform:`translate(${sx+gap*i},${y})`});
+    const body=el("path",{d:"M0 -78 a22 22 0 1 1 0.1 0 Z M-34 62 C-34 10 -22 -20 0 -20 C22 -20 34 10 34 62 Z",fill:"#e9eef3"},g);
+    const x1=el("line",{x1:-34,y1:-90,x2:-34,y2:-90,stroke:"#e3262f","stroke-width":6,"stroke-linecap":"round"},g);
+    if(i>=n-h) x1.setAttribute("opacity",0);
+    ppl.push({g,body,x1,keep:i>=n-h});
+  }
+  const cap=el("g");
+  const c1=txt(540,470,G.label||"",62,{"text-anchor":"middle","font-weight":900},cap);
+  return t=>{
+    ppl.forEach((o,i)=>{
+      const a=ease((t-.06*i)/.35); o.g.setAttribute("opacity",a);
+      const f=ease((t-1.1-.05*i)/.4);
+      if(!o.keep){ o.body.setAttribute("fill",`rgba(${233-170*f},${238-175*f},${243-170*f},1)`);
+        const s=ease((t-1.4-.05*i)/.3); o.x1.setAttribute("x2",-34+68*s); o.x1.setAttribute("y2",-90+160*s); }
+      else { o.body.setAttribute("filter", f>.2?"url(#glow)":""); }
+    });
+    spot.setAttribute("opacity",ease((t-1.3)/.6));
+    const c=ease((t-1.8)/.5); cap.setAttribute("opacity",c); cap.setAttribute("transform",`translate(0,${(1-c)*18})`);
+    c1.setAttribute("fill", c>.5?"#ff4b54":"#e9eef3");
+  };
+}
+
+window.setup = (g)=>{ if(g) G=g; document.getElementById("tagtxt").textContent = G.tag || "CASE FILE";
+  draw = {counter:setupCounter, distance:setupDistance, timeline:setupTimeline, people:setupPeople}[G.type](); };
+window.render = (t)=>{ draw(t);
+  document.getElementById("dot").style.opacity = (Math.floor(t*2)%2)?.25:1;
+  document.getElementById("scan").style.top = ((t*120)%660-30)+"px"; };
+</script>
+</body></html>

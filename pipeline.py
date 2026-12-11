@@ -164,6 +164,37 @@ def vertex_image(prompt, path):
     raise RuntimeError(f"Vertex 이미지 생성 실패: {last}")
 
 
+def image_matches(img_path, description):
+    """AI가 장면을 보고 대본 설명과 맞는지 검사 (Gemini 비전). 검사 자체가 실패하면 통과로 처리."""
+    if MOCK or os.environ.get("IMAGE_CHECK", "1") != "1":
+        return True, ""
+    import base64
+    try:
+        project = os.environ.get("PROJECT_ID") or gcp_meta("project/project-id")
+        token = gcp_token()
+        mime = "image/png" if str(img_path).endswith(".png") else "image/jpeg"
+        q = ("이 이미지가 다음 장면 설명과 맞는지 엄격하게 판단해. 다큐멘터리 쇼츠에 그대로 써도 될 만큼 맞으면 YES, "
+             "아니면 NO. 첫 단어는 YES 또는 NO, 그다음 한 문장 이유(영어).\n장면 설명: " + description)
+        body = {"contents": [{"role": "USER", "parts": [
+            {"inlineData": {"mimeType": mime, "data": base64.b64encode(Path(img_path).read_bytes()).decode()}},
+            {"text": q}]}]}
+        for m in [os.environ.get("CHECK_MODEL", "gemini-3.1-flash"), "gemini-2.5-flash"]:
+            url = (f"https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/"
+                   f"publishers/google/models/{m}:generateContent")
+            req = urllib.request.Request(url, data=json.dumps(body).encode(),
+                                         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    resp = json.load(r)
+            except urllib.error.HTTPError:
+                continue
+            ans = "".join(p.get("text", "") for p in resp["candidates"][0]["content"]["parts"]).strip()
+            return not ans.upper().startswith("NO"), ans[:200]
+    except Exception as e:
+        print(f"  (장면 검사 건너뜀: {e})")
+    return True, ""
+
+
 def ai_image(prompt, path):
     if MOCK:
         from PIL import Image, ImageDraw
@@ -187,7 +218,7 @@ def ai_image(prompt, path):
     Path(path).write_bytes(http_get(result["images"][0]["url"]))
 
 
-def pixabay_video(query, used, credits):
+def pixabay_video(query, used, credits, desc=""):
     """Pixabay 무료 영상 (상업적 사용 가능, 출처 표시 권장). PIXABAY_KEY가 없으면 건너뜀."""
     k = os.environ.get("PIXABAY_KEY", "").strip()
     if not k or k.lower() == "none" or MOCK:
@@ -219,6 +250,14 @@ def pixabay_video(query, used, credits):
         path = CACHE / f"pixabay_{v['id']}.mp4"
         if not path.exists():
             path.write_bytes(http_get(f["url"], timeout=180))
+        if desc:
+            still = CACHE / f"pixabay_{v['id']}.jpg"
+            run(["ffmpeg", "-y", "-ss", "1", "-i", str(path), "-frames:v", "1", str(still)])
+            ok, why = image_matches(still, desc)
+            if not ok:
+                print(f"  Pixabay {v['id']} 장면 불일치 -> 다음 영상 ({why[:60]})")
+                used.add(page)
+                continue
         used.add(page)
         credits.append({"title": f"Pixabay video {v['id']}", "author": v.get("user", ""),
                         "license": "Pixabay Content License", "page": page})
@@ -232,7 +271,7 @@ def scene_source(cut, style, used, credits, block):
     q = cut.get("video_query")
     if q:
         try:
-            v = pixabay_video(q, used, credits)
+            v = pixabay_video(q, used, credits, cut.get("image_prompt", ""))
             if v:
                 return "video", v
         except Exception as e:
@@ -258,7 +297,14 @@ def scene_source(cut, style, used, credits, block):
     prompt = f"{style}, {cut['image_prompt']}"
     path = CACHE / f"ai_{key(prompt, os.environ.get('IMAGE_ENGINE', 'vertex'))}.png"
     if not path.exists():
-        ai_image(prompt, path)
+        extra = ""
+        for attempt in range(3):          # 장면이 대본과 안 맞으면 최대 2번 다시 그림
+            ai_image(prompt + extra, path)
+            ok, why = image_matches(path, cut["image_prompt"])
+            if ok:
+                break
+            print(f"  장면 불일치({why}) -> 다시 생성")
+            extra = f". IMPORTANT, previous attempt was wrong because: {why}. Follow the description exactly."
     return "image", path
 
 
@@ -578,8 +624,14 @@ def main(script_path):
         if ref:
             kind, src, still = scenes[ref]
         elif cut.get("graphic"):
-            pat, still = graphics.render_graphic(cut["graphic"], duration(aud) + 0.2, work / f"g_{i:02d}",
-                                                 FONT_BLACK, FONT_BOLD, last_still)
+            try:   # 방송용 그래픽 (웹 애니메이션 녹화)
+                from motion.render import render_graphic as motion_graphic
+                pat, still = motion_graphic(cut["graphic"], duration(aud) + 0.2, work / f"g_{i:02d}",
+                                            tag=data.get("case_tag", "CASE FILE"))
+            except Exception as e:
+                print(f"  고급 그래픽 실패({e}) -> 기본 그래픽")
+                pat, still = graphics.render_graphic(cut["graphic"], duration(aud) + 0.2, work / f"g_{i:02d}",
+                                                     FONT_BLACK, FONT_BOLD, last_still)
             kind, src = "graphic", pat
         else:
             kind, src = scene_source(cut, style, used, credits, data.get("photo_block", []))
