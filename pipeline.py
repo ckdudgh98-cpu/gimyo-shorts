@@ -120,6 +120,50 @@ def commons_query(extra):
 
 # ---------------- 이미지 / 음성 생성 ----------------
 
+def gcp_meta(path):
+    req = urllib.request.Request("http://metadata.google.internal/computeMetadata/v1/" + path,
+                                 headers={"Metadata-Flavor": "Google"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read().decode()
+
+
+def gcp_token():
+    return json.loads(gcp_meta("instance/service-accounts/default/token"))["access_token"]
+
+
+def vertex_image(prompt, path):
+    """구글 클라우드(Vertex) Gemini 이미지 생성 - API 키 불필요, 구글 클라우드 요금에 합산"""
+    import base64
+    project = os.environ.get("PROJECT_ID") or gcp_meta("project/project-id")
+    token = gcp_token()
+    models = [os.environ.get("IMAGE_MODEL", "gemini-3.1-flash-image"), "gemini-3.1-flash-image-preview",
+              "gemini-3.1-flash-lite-image", "gemini-2.5-flash-image"]
+    last = ""
+    for m in models:
+        url = (f"https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/"
+               f"publishers/google/models/{m}:generateContent")
+        body = {"contents": [{"role": "USER", "parts": [{"text": prompt}]}],
+                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"],
+                                     "imageConfig": {"aspectRatio": "16:9"}}}
+        req = urllib.request.Request(url, data=json.dumps(body).encode(),
+                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                resp = json.load(r)
+        except urllib.error.HTTPError as e:
+            last = f"{m} {e.code}: {e.read().decode()[:300]}"
+            print(f"  이미지 모델 {m} 실패 -> 다음 모델 ({last[:90]})")
+            continue
+        for part in resp.get("candidates", [{}])[0].get("content", {}).get("parts", []):
+            d = part.get("inlineData") or part.get("inline_data")
+            if d and d.get("data"):
+                Path(path).write_bytes(base64.b64decode(d["data"]))
+                return
+        last = f"{m}: 이미지 없음 {str(resp)[:200]}"
+        print(f"  {last}")
+    raise RuntimeError(f"Vertex 이미지 생성 실패: {last}")
+
+
 def ai_image(prompt, path):
     if MOCK:
         from PIL import Image, ImageDraw
@@ -127,6 +171,14 @@ def ai_image(prompt, path):
         ImageDraw.Draw(img).ellipse([500, 200, 850, 550], fill=(70, 110, 150))
         img.save(path)
         return
+    if os.environ.get("IMAGE_ENGINE", "vertex") == "vertex":
+        try:
+            return vertex_image(prompt, path)
+        except Exception as e:
+            k = os.environ.get("FAL_KEY", "")
+            if not k or k == "none":
+                sys.exit(str(e))
+            print(f"  {e} -> fal.ai로 대체")
     import fal_client
     result = fal_client.subscribe(
         os.environ.get("FAL_MODEL", "fal-ai/flux/schnell"),
@@ -192,7 +244,7 @@ def scene_source(cut, style, used, credits, block):
         except Exception as e:
             print(f"  사진 검색 실패({e}) -> AI 이미지로 대체")
     prompt = f"{style}, {cut['image_prompt']}"
-    path = CACHE / f"ai_{key(prompt)}.png"
+    path = CACHE / f"ai_{key(prompt, os.environ.get('IMAGE_ENGINE', 'vertex'))}.png"
     if not path.exists():
         ai_image(prompt, path)
     return "image", path
@@ -201,11 +253,7 @@ def scene_source(cut, style, used, credits, block):
 def cloud_tts(text, path):
     """구글 클라우드 Text-to-Speech (프로젝트 무료 사용량, API 키 불필요)"""
     import base64
-    tok_req = urllib.request.Request(
-        "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
-        headers={"Metadata-Flavor": "Google"})
-    with urllib.request.urlopen(tok_req, timeout=20) as r:
-        token = json.load(r)["access_token"]
+    token = gcp_token()
     voices = [os.environ.get("CLOUD_TTS_VOICE", "ko-KR-Chirp3-HD-Algenib"), "ko-KR-Chirp3-HD-Enceladus",
               "ko-KR-Chirp3-HD-Charon", "ko-KR-Neural2-C", "ko-KR-Wavenet-C"]
     last = ""

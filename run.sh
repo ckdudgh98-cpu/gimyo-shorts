@@ -13,10 +13,12 @@ PN=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
 BUCKET="shorts-$PROJECT"
 
 echo "[1/5] 필요한 기능 켜는 중..."
-gcloud services enable cloudbuild.googleapis.com secretmanager.googleapis.com storage.googleapis.com texttospeech.googleapis.com --quiet
+gcloud services enable cloudbuild.googleapis.com secretmanager.googleapis.com storage.googleapis.com texttospeech.googleapis.com aiplatform.googleapis.com --quiet
 for SA in "$PN@cloudbuild.gserviceaccount.com" "$PN-compute@developer.gserviceaccount.com"; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" \
     --role=roles/serviceusage.serviceUsageConsumer --condition=None --quiet >/dev/null 2>&1 || true
+  gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" \
+    --role=roles/aiplatform.user --condition=None --quiet >/dev/null 2>&1 || true
 done
 
 echo "[2/5] API 키 확인 중..."
