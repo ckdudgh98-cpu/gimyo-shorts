@@ -411,7 +411,7 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
 
     fx = cut.get("fx", [])
     if kind != "graphic":
-        sc += ",noise=alls=10:allf=t,eq=brightness='0.025*sin(2*PI*t*2.3)':eval=frame"  # 필름 질감 + 깜빡임
+        sc += ",noise=alls=4:allf=t,eq=brightness='0.025*sin(2*PI*t*2.3)':eval=frame"  # 필름 질감 + 깜빡임
     if "shake" in fx:
         sc += (f",scale={SCENE_W + 24}:{SCENE_H + 14},"
                f"crop={SCENE_W}:{SCENE_H}:x='12+8*sin(t*13)':y='7+5*sin(t*17)'")
@@ -435,6 +435,10 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
          "-t", f"{dur:.2f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
          "-c:a", "aac", "-ar", "44100", "-ac", "2", str(clip)])
     return clip
+
+
+FINAL_V = ["-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "6M", "-bufsize", "12M",
+           "-pix_fmt", "yuv420p", "-movflags", "+faststart"]   # 60초 기준 약 30~45MB
 
 
 def mix_sound(joined, final, clips, data, work):
@@ -468,7 +472,7 @@ def mix_sound(joined, final, clips, data, work):
     fc += "[v2][duck]" + "".join(f"[d{k}]" for k in range(n)) + \
           f"amix=inputs={2 + n}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
     run(["ffmpeg", "-y", "-i", str(joined), "-i", str(drone), "-i", str(wind), "-i", str(boom),
-         "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
+         "-filter_complex", fc, "-map", "0:v", "-map", "[a]", *FINAL_V,
          "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(final)])
 
 
@@ -526,7 +530,7 @@ def main(script_path):
     if data.get("bgm", True):
         mix_sound(joined, final, clips, data, work)
     else:
-        run(["ffmpeg", "-y", "-i", str(joined), "-c:v", "copy",
+        run(["ffmpeg", "-y", "-i", str(joined), *FINAL_V,
              "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(final)])
 
     # 실제 사진·영상 출처 (유튜브 설명란에 붙여넣기)
