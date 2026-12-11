@@ -1,0 +1,5 @@
+work/
+out/
+cache/
+__pycache__/
+*.mp4

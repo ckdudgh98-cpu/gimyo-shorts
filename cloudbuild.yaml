@@ -1,0 +1,39 @@
+# 실행: bash run.sh  (run.sh가 이 파일을 사용합니다)
+steps:
+  # 1) 예전에 만든 이미지·음성 가져오기 (재사용해서 비용 절약)
+  - name: gcr.io/cloud-builders/gsutil
+    entrypoint: bash
+    args: ['-c', 'mkdir -p cache && (gsutil -m -q rsync gs://${_BUCKET}/cache cache || true)']
+
+  # 2) 영상 만들기
+  - name: python:3.11-slim
+    entrypoint: bash
+    secretEnv: ['FAL_KEY', 'GEMINI_API_KEY', 'PEXELS_KEY']
+    args:
+      - -c
+      - |
+        set -e
+        apt-get update -qq
+        apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-cjk-extra >/dev/null
+        pip install -q fal-client pillow
+        python pipeline.py ${_SCRIPT}
+
+  # 3) 새로 만든 이미지·음성 보관 + 완성 영상·출처 파일 저장
+  - name: gcr.io/cloud-builders/gsutil
+    entrypoint: bash
+    args: ['-c', 'gsutil -m -q rsync cache gs://${_BUCKET}/cache && gsutil -m -q cp out/* gs://${_BUCKET}/videos/']
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/$PROJECT_ID/secrets/FAL_KEY/versions/latest
+      env: FAL_KEY
+    - versionName: projects/$PROJECT_ID/secrets/GEMINI_API_KEY/versions/latest
+      env: GEMINI_API_KEY
+    - versionName: projects/$PROJECT_ID/secrets/PEXELS_KEY/versions/latest
+      env: PEXELS_KEY
+
+substitutions:
+  _SCRIPT: script_diatlov.json
+  _BUCKET: none
+
+timeout: 2400s
