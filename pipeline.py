@@ -6,7 +6,7 @@
 사용:  python pipeline.py script_diatlov.json
        python pipeline.py --photo-test "Dyatlov Pass"   (사진 검색만 시험)
 환경변수: FAL_KEY, GEMINI_API_KEY (MOCK=1 이면 외부 API 없이 조립만 테스트)
-선택: PEXELS_KEY(무료 실제 영상), FAL_MODEL, TTS_MODEL, TTS_VOICE, ALLOW_CC_BY_SA=1
+선택: PIXABAY_KEY(무료 실제 영상), FAL_MODEL, TTS_MODEL, TTS_VOICE, ALLOW_CC_BY_SA=1
 """
 import hashlib
 import json
@@ -135,31 +135,30 @@ def ai_image(prompt, path):
     Path(path).write_bytes(http_get(result["images"][0]["url"]))
 
 
-def pexels_video(query, used, credits):
-    """Pexels 무료 영상 (상업적 사용 가능). PEXELS_KEY가 없으면 건너뜀."""
-    k = os.environ.get("PEXELS_KEY", "").strip()
+def pixabay_video(query, used, credits):
+    """Pixabay 무료 영상 (상업적 사용 가능, 출처 표시 권장). PIXABAY_KEY가 없으면 건너뜀."""
+    k = os.environ.get("PIXABAY_KEY", "").strip()
     if not k or k.lower() == "none" or MOCK:
         return None
-    url = "https://api.pexels.com/videos/search?" + urllib.parse.urlencode(
-        {"query": query, "orientation": "landscape", "per_page": "10"})
-    req = urllib.request.Request(url, headers={"Authorization": k, "User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        data = json.load(r)
-    for v in data.get("videos", []):
-        if v.get("url") in used:
+    url = "https://pixabay.com/api/videos/?" + urllib.parse.urlencode(
+        {"key": k, "q": query[:100], "video_type": "film", "per_page": "15", "safesearch": "true"})
+    data = json.loads(http_get(url, timeout=30))
+    print(f"  영상 검색 '{query}': {len(data.get('hits', []))}개")
+    for v in data.get("hits", []):
+        page = v.get("pageURL", "")
+        if page in used:
             continue
-        files = [f for f in v.get("video_files", [])
-                 if f.get("file_type") == "video/mp4" and (f.get("width") or 0) >= 1280]
-        if not files:
+        vids = v.get("videos", {})
+        f = next((vids[q] for q in ("medium", "large", "small") if vids.get(q, {}).get("url")), None)
+        if not f or (f.get("width") or 0) < 1280:
             continue
-        files.sort(key=lambda f: abs((f.get("width") or 0) - 1920))
-        path = CACHE / f"pexels_{v['id']}.mp4"
+        path = CACHE / f"pixabay_{v['id']}.mp4"
         if not path.exists():
-            path.write_bytes(http_get(files[0]["link"], timeout=120))
-        used.add(v.get("url"))
-        credits.append({"title": f"Pexels video {v['id']}", "author": v.get("user", {}).get("name", ""),
-                        "license": "Pexels License", "page": v.get("url", "")})
-        print(f"  실제 영상 사용: Pexels {v['id']}")
+            path.write_bytes(http_get(f["url"], timeout=180))
+        used.add(page)
+        credits.append({"title": f"Pixabay video {v['id']}", "author": v.get("user", ""),
+                        "license": "Pixabay Content License", "page": page})
+        print(f"  실제 영상 사용: Pixabay {v['id']}")
         return path
     return None
 
@@ -169,7 +168,7 @@ def scene_source(cut, style, used, credits, block):
     q = cut.get("video_query")
     if q:
         try:
-            v = pexels_video(q, used, credits)
+            v = pixabay_video(q, used, credits)
             if v:
                 return "video", v
         except Exception as e:

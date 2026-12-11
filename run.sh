@@ -20,11 +20,11 @@ for SA in "$PN@cloudbuild.gserviceaccount.com" "$PN-compute@developer.gserviceac
 done
 
 echo "[2/5] API 키 확인 중..."
-for NAME in FAL_KEY GEMINI_API_KEY PEXELS_KEY; do
+for NAME in FAL_KEY GEMINI_API_KEY PIXABAY_KEY; do
   gcloud secrets describe "$NAME" >/dev/null 2>&1 || \
     gcloud secrets create "$NAME" --replication-policy=automatic --quiet >/dev/null
   if [ -z "$(gcloud secrets versions list "$NAME" --filter='state:ENABLED' --format='value(name)' --limit=1 2>/dev/null)" ]; then
-    [ "$NAME" = "PEXELS_KEY" ] && echo "(Pexels 키가 없으면 그냥 엔터 -> 실제 영상 없이 진행)"
+    [ "$NAME" = "PIXABAY_KEY" ] && echo "(Pixabay 키가 없으면 그냥 엔터 -> 실제 영상 없이 진행)"
     read -r -s -p "$NAME 값을 붙여넣고 엔터: " VAL; echo
     [ -z "$VAL" ] && VAL=none
     printf '%s' "$VAL" | gcloud secrets versions add "$NAME" --data-file=- --quiet >/dev/null

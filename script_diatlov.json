@@ -86,7 +86,8 @@
       "image_prompt": "a long empty snowy slope between a dark forest edge and a tiny distant tent, faint trail climbing uphill, cold moonlight, no people",
       "fx": [
         "snow"
-      ]
+      ],
+      "video_query": "snowy mountain slope night"
     },
     {
       "narration": "석 달 뒤, 눈이 녹은 계곡에서 마지막 네 명이 나옵니다.",
@@ -129,7 +130,8 @@
       "image_prompt": "a massive snow slab cracking and sliding down a dark mountain slope at night, powder cloud, ominous, wide shot",
       "fx": [
         "snow"
-      ]
+      ],
+      "video_query": "avalanche snow mountain"
     },
     {
       "narration": "도중에 돌아간 단 한 사람만이, 살아남았습니다.",

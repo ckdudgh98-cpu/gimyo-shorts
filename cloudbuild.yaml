@@ -8,7 +8,7 @@ steps:
   # 2) 영상 만들기
   - name: python:3.11-slim
     entrypoint: bash
-    secretEnv: ['FAL_KEY', 'GEMINI_API_KEY', 'PEXELS_KEY']
+    secretEnv: ['FAL_KEY', 'GEMINI_API_KEY', 'PIXABAY_KEY']
     args:
       - -c
       - |
@@ -29,8 +29,8 @@ availableSecrets:
       env: FAL_KEY
     - versionName: projects/$PROJECT_ID/secrets/GEMINI_API_KEY/versions/latest
       env: GEMINI_API_KEY
-    - versionName: projects/$PROJECT_ID/secrets/PEXELS_KEY/versions/latest
-      env: PEXELS_KEY
+    - versionName: projects/$PROJECT_ID/secrets/PIXABAY_KEY/versions/latest
+      env: PIXABAY_KEY
 
 substitutions:
   _SCRIPT: script_diatlov.json
