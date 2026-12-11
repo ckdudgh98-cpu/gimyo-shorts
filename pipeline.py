@@ -198,12 +198,40 @@ def scene_source(cut, style, used, credits, block):
     return "image", path
 
 
+def cloud_tts(text, path):
+    """구글 클라우드 Text-to-Speech (프로젝트 무료 사용량, API 키 불필요)"""
+    import base64
+    tok_req = urllib.request.Request(
+        "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
+        headers={"Metadata-Flavor": "Google"})
+    with urllib.request.urlopen(tok_req, timeout=20) as r:
+        token = json.load(r)["access_token"]
+    voices = [os.environ.get("CLOUD_TTS_VOICE", "ko-KR-Chirp3-HD-Charon"), "ko-KR-Neural2-C", "ko-KR-Wavenet-C"]
+    last = ""
+    for v in voices:
+        body = {"input": {"text": text}, "voice": {"languageCode": "ko-KR", "name": v},
+                "audioConfig": {"audioEncoding": "LINEAR16", "sampleRateHertz": 24000}}
+        req = urllib.request.Request(
+            "https://texttospeech.googleapis.com/v1/text:synthesize", data=json.dumps(body).encode(),
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                Path(path).write_bytes(base64.b64decode(json.load(r)["audioContent"]))
+            return
+        except urllib.error.HTTPError as e:
+            last = f"{e.code}: {e.read().decode()[:400]}"
+            print(f"  음성 {v} 실패 -> 다음 목소리 시도 ({last[:80]})")
+    sys.exit(f"Cloud TTS 오류 {last}")
+
+
 def gen_audio(text, style, path):
     if MOCK:
         secs = max(2.5, len(text) / 7)
         run(["ffmpeg", "-y", "-f", "lavfi", "-i", f"sine=frequency=220:duration={secs}",
              "-af", "apad=pad_dur=0.8", str(path)])
         return
+    if os.environ.get("TTS_ENGINE", "cloud") == "cloud":
+        return cloud_tts(text, path)
     model = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts")
     body = {
         "contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": style}}]}],
@@ -349,7 +377,7 @@ def main(script_path):
     tts_style = data.get("tts_style", "다큐멘터리 내레이터처럼 낮고 차분하게, 긴장감 있게")
     speed = float(data.get("speed", 1.08))
     title_lines = data.get("title_lines") or data.get("top_text", "").split("\n")
-    voice = os.environ.get("TTS_VOICE", "Charon")
+    voice = os.environ.get("TTS_ENGINE", "cloud") + os.environ.get("CLOUD_TTS_VOICE", "") + os.environ.get("TTS_VOICE", "Charon")
 
     import graphics
     snow = None

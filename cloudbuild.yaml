@@ -16,12 +16,12 @@ steps:
         apt-get update -qq
         apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-cjk-extra >/dev/null
         pip install -q fal-client pillow
-        python pipeline.py ${_SCRIPT}
+        python pipeline.py ${_SCRIPT} || touch FAILED   # 실패해도 만든 이미지·음성은 먼저 저장
 
   # 3) 새로 만든 이미지·음성 보관 + 완성 영상·출처 파일 저장
   - name: gcr.io/cloud-builders/gsutil
     entrypoint: bash
-    args: ['-c', 'gsutil -m -q rsync cache gs://${_BUCKET}/cache && gsutil -m -q cp out/* gs://${_BUCKET}/videos/']
+    args: ['-c', 'gsutil -m -q rsync cache gs://${_BUCKET}/cache; if [ -f FAILED ]; then echo "영상 제작 실패 - 위 로그 확인"; exit 1; fi; gsutil -m -q cp out/* gs://${_BUCKET}/videos/']
 
 availableSecrets:
   secretManager:
