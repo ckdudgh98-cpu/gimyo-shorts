@@ -5,6 +5,7 @@
 set -e
 SCRIPT=${1:-script_diatlov.json}
 PROJECT=$(gcloud config get-value project 2>/dev/null)
+if [ -z "$PROJECT" ]; then PROJECT=gimyo-render; gcloud config set project "$PROJECT" --quiet >/dev/null 2>&1; fi
 if [ -z "$PROJECT" ]; then
   echo "프로젝트가 선택되지 않았습니다. 콘솔 위쪽에서 프로젝트를 고른 뒤 다시 실행하세요."; exit 1
 fi
