@@ -46,8 +46,8 @@ def frame_counter(base, t, g, fb, fs):
     val = start + (end - start) * p
     txt = f"{round(val):d}{g.get('suffix', '')}"
     color = RED if end < 0 else WHITE
-    _center(d, 70, g.get("label", ""), fs, (200, 205, 215))
-    size = int(210 + 20 * math.sin(min(1, t / 1.4) * math.pi))  # 숫자가 커졌다 작아짐
+    _center(d, 60, g.get("label", ""), _font(fs.path, 56), (210, 215, 225))
+    size = int(230 + 20 * math.sin(min(1, t / 1.4) * math.pi))  # 숫자가 커졌다 작아짐
     _center(d, 170, txt, _font(fb, size), color, stroke=6)
     return im
 
@@ -72,7 +72,7 @@ def frame_distance(base, t, g, fb, fs):
         x += 32
     if 0 < p < 1:
         d.ellipse([cur - 12, y - 12, cur + 12, y + 12], fill=RED)
-    lf = _font(fs.path, 44)
+    lf = _font(fs.path, 58)
     d.text((x1 - d.textlength(g.get("from", ""), font=lf) / 2, y + 50), g.get("from", ""), font=lf, fill=WHITE)
     d.text((x2 - d.textlength(g.get("to", ""), font=lf) / 2, y + 50), g.get("to", ""), font=lf, fill=WHITE)
     if t > 1.6:  # 거리 숫자 팡 하고 등장
@@ -87,10 +87,10 @@ def frame_timeline(base, t, g, fb, fs):
     d = ImageDraw.Draw(im)
     items = g["items"]
     n = len(items)
-    x0, x1, y = 110, 970, 300
+    x0, x1, y = 150, 930, 270
     p = ease(t / (0.6 * n + 0.3))
     d.line([x0, y, x0 + (x1 - x0) * p, y], fill=GREY, width=6)
-    df, tf = _font(fb, 46), _font(fs.path, 34)
+    df, tf = _font(fb, 62), _font(fs.path, 46)
     for i, (date, text) in enumerate(items):
         x = x0 + (x1 - x0) * (i / max(1, n - 1))
         appear = ease((t - 0.25 - 0.6 * i) / 0.35)
@@ -102,10 +102,10 @@ def frame_timeline(base, t, g, fb, fs):
         d.ellipse([x - r, y - r, x + r, y + r], fill=col)
         dy = int(20 * (1 - appear))
         w = d.textlength(date, font=df)
-        d.text((x - w / 2, y - 95 - dy), date, font=df, fill=col)
+        d.text((x - w / 2, y - 110 - dy), date, font=df, fill=col)
         for k, line in enumerate(text.split("\n")):
             w = d.textlength(line, font=tf)
-            d.text((x - w / 2, y + 40 + dy + k * 44), line, font=tf, fill=(215, 220, 228))
+            d.text((x - w / 2, y + 40 + dy + k * 56), line, font=tf, fill=(215, 220, 228))
     return im
 
 
@@ -134,7 +134,7 @@ def frame_people(base, t, g, fb, fs):
             d.ellipse([x - 48, y - 92, x + 48, y + 80], outline=RED, width=int(2 + 4 * fade))
     if t > 1.2:
         q = ease((t - 1.2) / 0.4)
-        _center(d, 400 + int(20 * (1 - q)), g.get("label", ""), _font(fb, 64), RED if q > 0.5 else WHITE, stroke=4)
+        _center(d, 410 + int(20 * (1 - q)), g.get("label", ""), _font(fb, 76), RED if q > 0.5 else WHITE, stroke=4)
     return im
 
 

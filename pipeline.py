@@ -207,7 +207,8 @@ def cloud_tts(text, path):
         headers={"Metadata-Flavor": "Google"})
     with urllib.request.urlopen(tok_req, timeout=20) as r:
         token = json.load(r)["access_token"]
-    voices = [os.environ.get("CLOUD_TTS_VOICE", "ko-KR-Chirp3-HD-Charon"), "ko-KR-Neural2-C", "ko-KR-Wavenet-C"]
+    voices = [os.environ.get("CLOUD_TTS_VOICE", "ko-KR-Chirp3-HD-Algenib"), "ko-KR-Chirp3-HD-Enceladus",
+              "ko-KR-Chirp3-HD-Charon", "ko-KR-Neural2-C", "ko-KR-Wavenet-C"]
     last = ""
     for v in voices:
         body = {"input": {"text": text}, "voice": {"languageCode": "ko-KR", "name": v},
@@ -260,11 +261,16 @@ def gen_audio(text, style, path):
         f.writeframes(data)
 
 
-def tighten_audio(src, dst, speed):
-    """문장 사이 긴 쉼을 0.2초로 줄이고 속도 조절"""
-    af = ("silenceremove=start_periods=1:start_threshold=-45dB:"
+def tighten_audio(src, dst, speed, dark=True):
+    """문장 사이 쉼 줄이기 + 속도 + (기본) 어둡고 낮은 다큐 톤으로 가공"""
+    af = ("aresample=24000,silenceremove=start_periods=1:start_threshold=-45dB:"
           "stop_periods=-1:stop_duration=0.3:stop_threshold=-45dB:stop_silence=0.2")
-    if abs(speed - 1.0) > 0.01:
+    if dark:
+        pitch = 0.92                                     # 음높이 8% 낮춤
+        af += f",asetrate={int(24000 * pitch)},aresample=24000,atempo={speed / pitch:.4f}"
+        af += (",equalizer=f=140:t=q:w=1.2:g=4,equalizer=f=3500:t=q:w=1.5:g=-3,lowpass=f=7000,"
+               "aecho=0.8:0.55:55|110:0.16|0.08,acompressor=threshold=0.12:ratio=3:attack=10:release=200")
+    elif abs(speed - 1.0) > 0.01:
         af += f",atempo={speed}"
     run(["ffmpeg", "-y", "-i", str(src), "-af", af, "-ar", "44100", "-ac", "2", str(dst)])
 
@@ -293,19 +299,78 @@ def make_background(img_path, title_lines, out):
     bg.save(out)
 
 
-def split_subs(text, max_len=18):
+def clean_sub(t):
+    return re.sub(r"(?<!\d)[.,]|[.,](?!\d)", "", t).strip()
+
+
+def split_subs(text, max_len=28):
+    """나레이션 -> 화면 자막 조각 (문장부호 기준, 한 조각 최대 max_len자)"""
     parts = [p.strip() for p in re.split(r"(?<=[,.?!])\s+", text) if p.strip()]
     chunks = []
     for p in parts:
         if chunks and len(chunks[-1]) + len(p) + 1 <= max_len:
             chunks[-1] += " " + p
-        else:
-            chunks.append(p)
-    return chunks
+            continue
+        words = p.split()
+        while len(" ".join(words)) > max_len:       # 너무 길면 어절 단위로 비슷한 길이로 자름
+            total = len(" ".join(words))
+            best, acc = 1, 0
+            cands = [k for k in range(1, len(words)) if len(" ".join(words[:k])) <= max_len] or [1]
+            best = min(cands, key=lambda k: break_score(words[:k], words[k:]))
+            chunks.append(" ".join(words[:best]))
+            words = words[best:]
+        chunks.append(" ".join(words))
+    return [c for c in chunks if clean_sub(c)]
 
 
-def wrap(text, width=15):
-    return "\n".join(textwrap.wrap(text, width=width, break_long_words=True))
+BOUND = {"건", "채", "것", "수", "줄", "때", "뿐", "만큼", "듯", "적", "데", "바", "중", "뒤", "전", "후"}
+PARTICLE_END = ("이", "가", "을", "를", "은", "는", "에", "서", "고", "며", "지만", "의", "도", "로", "과", "와", "면")
+
+
+def break_score(a_words, b_words):
+    """줄을 나눌 위치 점수 (낮을수록 좋음): 길이 균형 + 한국어 끊어 읽기"""
+    a, b = " ".join(a_words), " ".join(b_words)
+    sc = abs(len(a) - len(b)) + (0 if len(a) >= len(b) else 1.5)
+    last, nxt = a_words[-1], b_words[0]
+    if nxt in BOUND or nxt.startswith(tuple(w for w in BOUND if len(w) > 1)):
+        sc += 12                                   # "찾은 / 건", "향한 / 채" 금지
+    if len(last) == 1:
+        sc += 10                                   # "단 한 / 사람" 금지
+    if last.endswith(PARTICLE_END):
+        sc -= 2                                    # 조사 뒤에서 끊기 선호
+    return sc
+
+
+def sub_lines(text, one_line=15):
+    """기묘한 밤 스타일: 짧으면 한 줄, 길면 자연스럽게 끊어 두 줄"""
+    text = clean_sub(text)
+    words = text.split()
+    if len(text) <= one_line or len(words) < 2:
+        return [text]
+    best = min(range(1, len(words)), key=lambda k: break_score(words[:k], words[k:]))
+    return [" ".join(words[:best]), " ".join(words[best:])]
+
+
+def render_sub(text, out):
+    from PIL import Image, ImageDraw, ImageFont
+    lines = sub_lines(text)
+    tmp = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    size = 66
+    f = ImageFont.truetype(FONT_BOLD, size)
+    while max(tmp.textlength(l, font=f) for l in lines) > W - 90 and size > 44:   # 화면 밖으로 안 나가게
+        size -= 2
+        f = ImageFont.truetype(FONT_BOLD, size)
+    widths = [tmp.textlength(l, font=f) for l in lines]
+    lh, pad = 88, 22
+    w = int(max(widths)) + pad * 2
+    h = lh * len(lines) + pad
+    im = Image.new("RGBA", (W, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    x0 = (W - w) // 2
+    d.rectangle([x0, 0, x0 + w, h], fill=(0, 0, 0, 255))
+    for i, (l, lw) in enumerate(zip(lines, widths)):
+        d.text(((W - lw) / 2, pad / 2 + i * lh), l, font=f, fill="white")
+    im.save(out)
 
 
 def first_frame(video, out):
@@ -322,13 +387,10 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     subs, t = [], 0.0
     for k, c in enumerate(chunks):
         span = dur * len(c) / total
-        f = work / f"sub_{i:02d}_{k}.txt"
-        f.write_text(wrap(re.sub(r"(?<!\d)[.,]|[.,](?!\d)", "", c).strip()), encoding="utf-8")
+        f = work / f"sub_{i:02d}_{k}.png"
+        render_sub(c, f)
         end = dur + 1 if k == len(chunks) - 1 else t + span
-        subs.append(
-            f"drawtext=fontfile={FONT_BOLD}:textfile={f}:fontsize=64:fontcolor=white:"
-            f"box=1:boxcolor=black:boxborderw=20:line_spacing=14:"
-            f"x=(w-text_w)/2:y={SUB_Y}:enable='between(t,{t:.2f},{end:.2f})'")
+        subs.append((f, t, end))
         t += span
 
     inputs = ["-loop", "1", "-framerate", str(FPS), "-i", str(bg)]
@@ -361,11 +423,54 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
         last = "[sc2]"
     else:
         last = "[sc]"
-    fc += f"[0:v]{last}overlay=0:{SCENE_Y}:shortest=1," + ",".join(subs) + ",format=yuv420p[v]"
+    fc += f"[0:v]{last}overlay=0:{SCENE_Y}:shortest=1[base0];"
+    n_in = 4 if ("snow" in fx and snow) else 3
+    prev = "[base0]"
+    for k, (f, a, b) in enumerate(subs):
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(f)]
+        nxt = f"[base{k + 1}]"
+        fc += f"{prev}[{n_in + k}:v]overlay=0:{SUB_Y}:enable='between(t,{a:.2f},{b:.2f})'{nxt};"
+        prev = nxt
+    fc += f"{prev}format=yuv420p[v]"
     run(["ffmpeg", "-y", *inputs, "-filter_complex", fc, "-map", "[v]", "-map", "2:a", "-af", "apad",
          "-t", f"{dur:.2f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
          "-c:a", "aac", "-ar", "44100", "-ac", "2", str(clip)])
     return clip
+
+
+def mix_sound(joined, final, clips, data, work):
+    """직접 만든 배경음(저작권 없음): 낮은 드론 + 바람 소리 + 충격음. 목소리가 나오면 배경음이 자동으로 작아짐"""
+    D = duration(joined) + 0.5
+    drone, wind, boom = work / "drone.wav", work / "wind.wav", work / "boom.wav"
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+         f"aevalsrc='0.30*sin(2*PI*55*t)*(0.65+0.35*sin(2*PI*0.07*t))"
+         f"+0.18*sin(2*PI*82.41*t+0.8*sin(2*PI*0.05*t))"
+         f"+0.07*sin(2*PI*164.8*t)*(0.5+0.5*sin(2*PI*0.13*t))':s=44100:d={D:.2f}",
+         "-af", "lowpass=f=500,afade=t=in:d=1.5", "-ac", "2", str(drone)])
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i", f"anoisesrc=color=brown:amplitude=0.6:d={D:.2f}:r=44100",
+         "-af", "bandpass=f=420:w=500,volume='0.55+0.45*sin(2*PI*0.09*t)':eval=frame,afade=t=in:d=2",
+         "-ac", "2", str(wind)])
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+         "aevalsrc='0.9*sin(2*PI*(70-35*t)*t)*exp(-2.8*t)+0.25*random(0)*exp(-14*t)':s=44100:d=1.8",
+         "-af", "lowpass=f=900", "-ac", "2", str(boom)])
+    # 충격음 위치: 첫 컷 + 그래픽 컷 시작
+    times, t = [], 0.0
+    for i, (c, cut) in enumerate(zip(clips, data["cuts"]), 1):
+        if i == 1 or cut.get("graphic") or "boom" in cut.get("fx", []):
+            times.append(int(t * 1000))
+        t += duration(c)
+    n = len(times)
+    fc = ("[0:a]asplit=2[v1][v2];"
+          "[1:a][2:a]amix=inputs=2:normalize=0,volume=0.22[bed];"
+          "[bed][v1]sidechaincompress=threshold=0.04:ratio=8:attack=15:release=450[duck];")
+    if n:
+        fc += f"[3:a]volume=0.55,asplit={n}" + "".join(f"[b{k}]" for k in range(n)) + ";"
+        fc += "".join(f"[b{k}]adelay={ms}|{ms}[d{k}];" for k, ms in enumerate(times))
+    fc += "[v2][duck]" + "".join(f"[d{k}]" for k in range(n)) + \
+          f"amix=inputs={2 + n}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
+    run(["ffmpeg", "-y", "-i", str(joined), "-i", str(drone), "-i", str(wind), "-i", str(boom),
+         "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
+         "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(final)])
 
 
 def main(script_path):
@@ -378,7 +483,7 @@ def main(script_path):
     tts_style = data.get("tts_style", "다큐멘터리 내레이터처럼 낮고 차분하게, 긴장감 있게")
     speed = float(data.get("speed", 1.08))
     title_lines = data.get("title_lines") or data.get("top_text", "").split("\n")
-    voice = os.environ.get("TTS_ENGINE", "cloud") + os.environ.get("CLOUD_TTS_VOICE", "") + os.environ.get("TTS_VOICE", "Charon")
+    voice = os.environ.get("TTS_ENGINE", "cloud") + os.environ.get("CLOUD_TTS_VOICE", "ko-KR-Chirp3-HD-Algenib")
 
     import graphics
     snow = None
@@ -394,7 +499,7 @@ def main(script_path):
         if not raw.exists():
             gen_audio(cut["narration"], tts_style, raw)
         aud = work / f"aud_{i:02d}.wav"
-        tighten_audio(raw, aud, speed)
+        tighten_audio(raw, aud, speed, data.get("dark_voice", True))
 
         ref = cut.get("image_from")
         if ref:
@@ -419,8 +524,11 @@ def main(script_path):
     joined = work / "joined.mp4"
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(joined)])
     final = out_dir / f"{slug}.mp4"
-    run(["ffmpeg", "-y", "-i", str(joined), "-c:v", "copy",
-         "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(final)])
+    if data.get("bgm", True):
+        mix_sound(joined, final, clips, data, work)
+    else:
+        run(["ffmpeg", "-y", "-i", str(joined), "-c:v", "copy",
+             "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(final)])
 
     # 실제 사진·영상 출처 (유튜브 설명란에 붙여넣기)
     if credits:
