@@ -262,11 +262,20 @@ def scene_source(cut, style, used, credits, block):
     return "image", path
 
 
+def chosen_voice():
+    """목소리: 환경변수 > voice.json(샘플 듣고 고른 것) > 기본값"""
+    if os.environ.get("CLOUD_TTS_VOICE"):
+        return os.environ["CLOUD_TTS_VOICE"]
+    if os.path.exists("voice.json"):
+        return json.load(open("voice.json", encoding="utf-8"))["voice"]
+    return "ko-KR-Chirp3-HD-Algenib"
+
+
 def cloud_tts(text, path):
     """구글 클라우드 Text-to-Speech (프로젝트 무료 사용량, API 키 불필요)"""
     import base64
     token = gcp_token()
-    voices = [os.environ.get("CLOUD_TTS_VOICE", "ko-KR-Chirp3-HD-Algenib"), "ko-KR-Chirp3-HD-Enceladus",
+    voices = [chosen_voice(), "ko-KR-Chirp3-HD-Enceladus",
               "ko-KR-Chirp3-HD-Charon", "ko-KR-Neural2-C", "ko-KR-Wavenet-C"]
     last = ""
     for v in voices:
@@ -325,10 +334,9 @@ def tighten_audio(src, dst, speed, dark=True):
     af = ("aresample=24000,silenceremove=start_periods=1:start_threshold=-45dB:"
           "stop_periods=-1:stop_duration=0.3:stop_threshold=-45dB:stop_silence=0.2")
     if dark:
-        pitch = 0.92                                     # 음높이 8% 낮춤
+        pitch = float(os.environ.get("VOICE_PITCH", "0.97"))   # 아주 살짝만 낮춤 (울림 없음)
         af += f",asetrate={int(24000 * pitch)},aresample=24000,atempo={speed / pitch:.4f}"
-        af += (",equalizer=f=140:t=q:w=1.2:g=4,equalizer=f=3500:t=q:w=1.5:g=-3,lowpass=f=7000,"
-               "aecho=0.8:0.55:55|110:0.16|0.08,acompressor=threshold=0.12:ratio=3:attack=10:release=200")
+        af += ",equalizer=f=160:t=q:w=1.2:g=2,acompressor=threshold=0.15:ratio=2.5:attack=10:release=200"
     elif abs(speed - 1.0) > 0.01:
         af += f",atempo={speed}"
     run(["ffmpeg", "-y", "-i", str(src), "-af", af, "-ar", "44100", "-ac", "2", str(dst)])
@@ -548,7 +556,7 @@ def main(script_path):
     tts_style = data.get("tts_style", "다큐멘터리 내레이터처럼 낮고 차분하게, 긴장감 있게")
     speed = float(data.get("speed", 1.08))
     title_lines = data.get("title_lines") or data.get("top_text", "").split("\n")
-    voice = os.environ.get("TTS_ENGINE", "cloud") + os.environ.get("CLOUD_TTS_VOICE", "ko-KR-Chirp3-HD-Algenib")
+    voice = os.environ.get("TTS_ENGINE", "cloud") + chosen_voice()
 
     import graphics
     snow = None
