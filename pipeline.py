@@ -598,11 +598,12 @@ def mix_sound(joined, final, clips, data, work):
             times.append(int(t * 1000))
         t += duration(c)
     n = len(times)
-    fc = ("[0:a]asplit=2[v1][v2];"
-          "[1:a][2:a]amix=inputs=2:normalize=0,volume=0.22[bed];"
+    fc = ("[0:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=2[v1][v2];"
+          "[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[dr];[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[wi];"
+          "[dr][wi]amix=inputs=2:normalize=0,volume=0.22,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[bed];"
           "[bed][v1]sidechaincompress=threshold=0.04:ratio=8:attack=15:release=450[duck];")
     if n:
-        fc += f"[3:a]volume=0.55,asplit={n}" + "".join(f"[b{k}]" for k in range(n)) + ";"
+        fc += f"[3:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.55,asplit={n}" + "".join(f"[b{k}]" for k in range(n)) + ";"
         fc += "".join(f"[b{k}]adelay={ms}|{ms}[d{k}];" for k, ms in enumerate(times))
     fc += "[v2][duck]" + "".join(f"[d{k}]" for k in range(n)) + \
           f"amix=inputs={2 + n}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
