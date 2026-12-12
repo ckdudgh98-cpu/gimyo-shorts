@@ -46,6 +46,30 @@ def post(url, body, timeout=300):
         return json.load(r)
 
 
+def studio_post(model, body, timeout=300):
+    """Google AI Studio(무료, GEMINI_API_KEY) 호출"""
+    b = json.loads(json.dumps(body))
+    if "tools" in b:
+        b["tools"] = [{"google_search": {}}]
+    req = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        data=json.dumps(b).encode(), headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"],
+                                              "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def post_any(model, url, body):
+    """무료 AI Studio를 먼저 쓰고, 안 되면 Vertex로"""
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if key and key != "none":
+        try:
+            return studio_post(model, body)
+        except Exception as e:
+            print(f"  AI Studio {model} 실패 -> Vertex 시도 ({str(e)[:80]})")
+    return post(url, body)
+
+
 TEXT_MODELS = ["gemini-3.1-pro", "gemini-3.1-flash", "gemini-2.5-pro", "gemini-2.5-flash"]
 
 
@@ -66,7 +90,7 @@ def gemini(parts, json_out=False, search=False, models=None, temperature=0.7):
         url = (f"https://aiplatform.googleapis.com/v1/projects/{project()}/locations/global/"
                f"publishers/google/models/{m}:generateContent")
         try:
-            resp = post(url, body)
+            resp = post_any(m, url, body)
         except urllib.error.HTTPError as e:
             last = f"{m} {e.code}: {e.read().decode()[:300]}"
             if e.code in (400, 404, 403):
