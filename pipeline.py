@@ -455,15 +455,24 @@ def narrate_whole(cuts, style, work):
         used = tts_request(text, full, prompt, cfg)
         print(f"  나레이션 전체 생성 ({used})")
     n = len(cuts)
-    sil = sorted(silences(full), key=lambda x: x[1] - x[0], reverse=True)[:n - 1]
-    if len(sil) < n - 1:
-        print(f"  문장 사이 쉼을 {len(sil)}개만 찾음 (필요 {n - 1}) -> 컷별 생성으로 대체")
-        return None
-    cutpts = sorted((a + b) / 2 for a, b in sil)
     total = duration(full)
-    bounds = [0.0] + cutpts + [total]
     chars = [max(1, len(l.replace(" ", ""))) for l in lines]
     rate = sum(chars) / total
+    # 컷 경계는 글자 수로 예상한 위치 근처의 충분히 긴 쉼에서 고름 (문장 중간 쉼에서 끊기지 않게)
+    pool = [x for x in silences(full) if x[1] - x[0] >= 0.3]
+    cutpts = []
+    for k in range(1, n):
+        if not pool:
+            break
+        target = total * sum(chars[:k]) / sum(chars)
+        best = min(pool, key=lambda x: abs((x[0] + x[1]) / 2 - target))
+        pool.remove(best)
+        cutpts.append((best[0] + best[1]) / 2)
+    if len(cutpts) < n - 1:
+        print(f"  문장 사이 쉼을 {len(cutpts)}개만 찾음 (필요 {n - 1}) -> 컷별 생성으로 대체")
+        return None
+    cutpts.sort()
+    bounds = [0.0] + cutpts + [total]
     segs = []
     for i in range(n):
         d = bounds[i + 1] - bounds[i]
