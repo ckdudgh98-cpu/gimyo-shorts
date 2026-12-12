@@ -56,7 +56,7 @@
     },
     {
       "narration": "기둥은 수십 년마다 흙에 묻히고, 새 돌로 다시 세워졌습니다. 이유는 알려지지 않았습니다.",
-      "image_prompt": "a stone pillar partly buried in earth beside a newer standing stone, ancient site, dim light, no text",
+      "image_prompt": "a massive T-shaped limestone monolith in a prehistoric stone enclosure in Anatolia, partly buried in earth, dim dusk light, no people, no text, no classical architecture",
       "mood": "sad"
     },
     {
@@ -66,12 +66,12 @@
     },
     {
       "narration": "농사도 없던 사람들이 왜 이 돌을 옮기고 세웠을까요?",
-      "image_prompt": "silhouettes of ancient people hauling a heavy stone on a dusk hillside, no faces, no text",
+      "image_prompt": "empty prehistoric stone enclosure with several tall T-shaped limestone monoliths on Anatolian hills at dusk, no people, no text, no Greek or Roman columns",
       "mood": "tension"
     },
     {
       "narration": "남은 건 돌뿐입니다. 그 돌이 무엇을 말하는지는 아직 아무도 모릅니다.",
-      "image_prompt": "ancient carved pillar silhouette in deep night, faint moonlight, ominous, no text, no people",
+      "image_prompt": "tall T-shaped limestone monolith with carved animal reliefs in deep night, faint moonlight, prehistoric, no columns, no text, no people",
       "mood": "eerie",
       "fx": [
         "shake"
