@@ -32,7 +32,9 @@ WRITE = """너는 미스터리 쇼츠 채널 '기묘한 기록'의 대본 작가
 - graphic이 아닌 컷은 image_prompt(영어, 사실적인 다큐 재연 장면, 사람 얼굴 클로즈업·시신·피 금지)를 반드시 넣고,
   배경/풍경 컷에는 video_query(영어 2~4단어, Pixabay 검색용)도 넣어.
   실제 기록 사진이 있을 법한 컷에는 photo_query 를 'incategory:"커먼즈분류이름" 키워드' 형식으로.
-- fx: 눈/비/폭풍 장면은 ["snow"], 긴장 순간 ["shake"], 반전 순간 ["boom"].
+- fx: 눈/비/폭풍 장면은 ["snow"].
+- mood: 컷마다 하나. calm(담담한 설명) / tension(긴장 고조) / shock(충격 사실·반전) / eerie(소름 돋는 디테일) /
+  sad(희생·비극) / whisper(마지막 컷 전용). 컷 1은 shock, 마지막 컷은 whisper. 같은 mood가 3번 이상 연속되지 않게.
 - title_lines: 상단 고정 2줄 (첫 줄 상황 10자 이내, 둘째 줄 핵심 이상점 12자 이내, 문장부호 없음).
 - case_tag: "CASE FILE · 영문사건명 연도" 형식.
 
@@ -42,7 +44,7 @@ JSON 형식:
   "tags": ["태그"...],
   "title_lines": ["", ""], "case_tag": "",
   "sources": ["url"...],
-  "cuts": [{{"narration": "", "image_prompt": "", "video_query": "", "photo_query": "", "graphic": null, "fx": []}}]}}
+  "cuts": [{{"narration": "", "image_prompt": "", "video_query": "", "photo_query": "", "graphic": null, "fx": [], "mood": ""}}]}}
 
 [공식]
 {formula}

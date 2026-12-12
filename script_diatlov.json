@@ -37,7 +37,8 @@
       "fx": [
         "snow",
         "shake"
-      ]
+      ],
+      "mood": "shock"
     },
     {
       "narration": "1959년 2월, 소련 우랄산맥. 기온은 영하 30도에 가까웠습니다.",
@@ -47,12 +48,14 @@
         "to": -30,
         "suffix": "°C",
         "label": "1959년 2월 1일 밤 (추정)"
-      }
+      },
+      "mood": "calm"
     },
     {
       "narration": "열 명 중 아홉 명이, 돌아오지 않았습니다.",
       "photo_query": "incategory:\"Dyatlov_Pass_incident\" group",
-      "image_prompt": "group of young Soviet hikers in 1950s winter clothing with backpacks and skis in a snowy forest, vintage black and white photo look"
+      "image_prompt": "group of young Soviet hikers in 1950s winter clothing with backpacks and skis in a snowy forest, vintage black and white photo look",
+      "mood": "sad"
     },
     {
       "narration": "수색대가 텐트를 찾은 건 3주 뒤였습니다.",
@@ -67,20 +70,23 @@
         "open",
         "возбужд",
         "institut"
-      ]
+      ],
+      "mood": "calm"
     },
     {
       "narration": "텐트 안엔 신발과 외투가 그대로였죠.",
       "photo_query": "incategory:\"Dyatlov_Pass_incident\" tent",
       "image_prompt": "a half-collapsed canvas tent buried in snow, boots and coats visible inside, overcast daylight, documentary photo",
-      "photo_file": "Dyatlov Pass incident 02.jpg"
+      "photo_file": "Dyatlov Pass incident 02.jpg",
+      "mood": "tension"
     },
     {
       "narration": "그런데 발자국은 양말과 맨발로, 숲을 향해 있었습니다.",
       "image_prompt": "a line of barefoot and sock-clad footprints in deep snow leading down a slope toward a dark pine forest, blue twilight",
       "fx": [
         "snow"
-      ]
+      ],
+      "mood": "eerie"
     },
     {
       "narration": "1.5km 떨어진 숲 가장자리, 커다란 소나무 아래.",
@@ -89,12 +95,14 @@
         "from": "텐트",
         "to": "소나무",
         "value": "1.5km"
-      }
+      },
+      "mood": "calm"
     },
     {
       "narration": "속옷 차림의 두 사람이, 불 피운 흔적 옆에 있었습니다.",
       "video_query": "snow forest night winter dark",
-      "image_prompt": "a small circle of cold black charcoal and grey ash on trampled snow at the foot of a giant pine trunk, dead embers only, frost covering the ash, broken branches around, night, moonlight, no flames, no fire, no smoke, no glow, no people"
+      "image_prompt": "a small circle of cold black charcoal and grey ash on trampled snow at the foot of a giant pine trunk, dead embers only, frost covering the ash, broken branches around, night, moonlight, no flames, no fire, no smoke, no glow, no people",
+      "mood": "tension"
     },
     {
       "narration": "더 이상한 건, 세 사람이 텐트 쪽을 향한 채 발견됐다는 겁니다.",
@@ -102,7 +110,8 @@
       "fx": [
         "snow"
       ],
-      "video_query": "snowy mountain slope night"
+      "video_query": "snowy mountain slope night",
+      "mood": "shock"
     },
     {
       "narration": "석 달 뒤, 눈이 녹은 계곡에서 마지막 네 명이 나옵니다.",
@@ -122,11 +131,13 @@
             "계곡에서\n4명 발견"
           ]
         ]
-      }
+      },
+      "mood": "calm"
     },
     {
       "narration": "갈비뼈와 두개골이 부서졌지만, 겉에는 상처가 거의 없었죠.",
-      "image_prompt": "old typewritten Soviet medical report pages and a magnifying glass on a wooden desk under a dim lamp, close-up, no people"
+      "image_prompt": "old typewritten Soviet medical report pages and a magnifying glass on a wooden desk under a dim lamp, close-up, no people",
+      "mood": "tension"
     },
     {
       "narration": "한 희생자의 옷에서는, 방사능까지 검출됐습니다.",
@@ -141,7 +152,8 @@
         "radiolog",
         "радиолог",
         "radiation"
-      ]
+      ],
+      "mood": "shock"
     },
     {
       "narration": "당시 결론은, 불가항력적인 자연의 힘.",
@@ -153,7 +165,8 @@
         "прекращ",
         "closing",
         "close"
-      ]
+      ],
+      "mood": "calm"
     },
     {
       "narration": "2020년엔 눈사태로 결론 났지만, 논쟁은 끝나지 않았습니다.",
@@ -161,7 +174,8 @@
       "fx": [
         "snow"
       ],
-      "video_query": "avalanche"
+      "video_query": "avalanche",
+      "mood": "eerie"
     },
     {
       "narration": "도중에 돌아간 단 한 사람만이, 살아남았습니다.",
@@ -170,14 +184,16 @@
         "total": 10,
         "highlight": 1,
         "label": "10명 중 생존 1명"
-      }
+      },
+      "mood": "sad"
     },
     {
       "narration": "아홉 명을 신발도 없이 눈보라 속으로 내몬, 그날 밤,",
       "image_prompt": "a lone canvas tent on a snowy mountain slope at night in a raging blizzard, seen from a distance, faint torn fabric flapping, ominous silence, wide shot",
       "fx": [
         "snow"
-      ]
+      ],
+      "mood": "whisper"
     }
   ],
   "case_tag": "CASE FILE · DYATLOV 1959"

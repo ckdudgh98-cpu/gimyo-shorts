@@ -384,6 +384,27 @@ def silences(path, noise="-38dB", d=0.28):
     return [(a, b) for a, b in zip(st, en)]
 
 
+# 문장별 분위기: 목소리 연기, 배경음 크기·추가 소리, 화면 연출
+MOODS = {
+    "calm":    {"voice": "담담하고 차분하게", "bed": 0.8},
+    "tension": {"voice": "조금 빠르게, 숨죽이듯 긴장감 있게", "bed": 1.3, "layer": "heart", "visual": "tension"},
+    "shock":   {"voice": "한 박자 멈췄다가 무겁고 단호하게 끊어서", "bed": 1.0, "boom": True, "visual": "shock"},
+    "eerie":   {"voice": "낮고 느리게, 소름 돋게", "bed": 1.5, "layer": "whine", "visual": "cold"},
+    "sad":     {"voice": "낮고 애잔하게, 천천히", "bed": 0.7, "visual": "sad"},
+    "whisper": {"voice": "아주 낮게 속삭이듯, 끝을 흐리며", "bed": 1.9, "layer": "whine", "visual": "dark"},
+}
+
+
+def mood_of(i, n, cut):
+    if cut.get("mood") in MOODS:
+        return cut["mood"]
+    if i == n:
+        return "whisper"
+    if i == 1 or cut.get("narration", "").startswith(("더 이상한", "가장 충격", "그런데")):
+        return "shock"
+    return "tension" if cut.get("graphic") is None else "calm"
+
+
 def narrate_whole(cuts, style, work):
     """대본 전체를 한 번에 읽혀 자연스럽게 이어지게 한 뒤, 문장 사이 쉼에서 컷별로 나눔.
     나누기가 확실하지 않으면 None (컷별 생성으로 대체)"""
@@ -391,8 +412,10 @@ def narrate_whole(cuts, style, work):
     if MOCK or cfg["engine"] != "gemini":
         return None
     lines = [say(c["narration"]) for c in cuts]
+    per_line = " / ".join(f"{k + 1}번째 줄: {MOODS[mood_of(k + 1, len(cuts), c)]['voice']}"
+                          for k, c in enumerate(cuts))
     prompt = (style + " 각 줄이 끝날 때마다 반드시 1초 정도 쉬고 다음 줄을 읽어. "
-              "마지막 줄은 아주 낮고 느리게, 속삭이듯 소름 돋게, 끝을 흐리며 읽어.")
+              "줄마다 아래 분위기로 연기해(지시 문구는 읽지 마): " + per_line)
     text = "\n".join(lines)
     full = CACHE / f"ttsfull_{key(text, prompt, chosen_voice())}.wav"
     if not full.exists():
@@ -627,7 +650,17 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     fx = cut.get("fx", [])
     if kind != "graphic":
         sc += ",noise=alls=4:allf=t,eq=brightness='0.025*sin(2*PI*t*2.3)':eval=frame"  # 필름 질감 + 깜빡임
-    if cut.get("_ending"):
+    vis = MOODS.get(cut.get("_mood", ""), {}).get("visual")
+    if vis == "shock":      # 번쩍 + 순간 흔들림
+        sc += (f",eq=brightness='if(lt(t,0.07),0.4,0)':eval=frame,scale={SCENE_W + 30}:{SCENE_H + 18},"
+               f"crop={SCENE_W}:{SCENE_H}:x='15+if(lt(t,0.5),12*sin(t*60),0)':y='9+if(lt(t,0.5),7*sin(t*47),0)'")
+    elif vis == "tension" and kind != "graphic":
+        sc += f",scale={SCENE_W + 16}:{SCENE_H + 10},crop={SCENE_W}:{SCENE_H}:x='8+3*sin(t*7)':y='5+2*sin(t*9)'"
+    elif vis == "cold" and kind != "graphic":
+        sc += ",eq=saturation=0.55,colorbalance=bs=0.12:bm=0.08:rs=-0.06"
+    elif vis == "sad" and kind != "graphic":
+        sc += ",eq=saturation=0.4:brightness=-0.03"
+    if cut.get("_ending") or vis == "dark":
         sc += f",vignette=angle='PI/5+PI/5*t/{dur:.2f}':eval=frame"
     if "shake" in fx:
         sc += (f",scale={SCENE_W + 24}:{SCENE_H + 14},"
@@ -674,18 +707,34 @@ def mix_sound(joined, final, clips, data, work):
          "aevalsrc='0.9*sin(2*PI*(70-35*t)*t)*exp(-2.8*t)+0.25*random(0)*exp(-14*t)':s=44100:d=1.8",
          "-af", "lowpass=f=900", "-ac", "2", str(boom)])
     # 충격음 위치: 첫 컷 + 그래픽 컷 시작
-    times, t, t_end = [], 0.0, 1e9
+    times, t, t_end, spans = [], 0.0, 1e9, []
     for i, (c, cut) in enumerate(zip(clips, data["cuts"]), 1):
-        if i == 1 or cut.get("graphic") or "boom" in cut.get("fx", []) or cut.get("_ending"):
+        m = MOODS.get(cut.get("_mood", ""), {})
+        if i == 1 or cut.get("graphic") or "boom" in cut.get("fx", []) or cut.get("_ending") or m.get("boom"):
             times.append(int(t * 1000))
         if cut.get("_ending"):
             t_end = t
-        t += duration(c)
+        d = duration(c)
+        spans.append((t, t + d, m.get("bed", 1.0), m.get("layer")))
+        t += d
     n = len(times)
+    bed_expr = "1"
+    for a, b, v, _ in reversed(spans):
+        bed_expr = f"if(between(t,{a:.2f},{b:.2f}),{v},{bed_expr})"
+    heart_on = "+".join(f"between(t,{a:.2f},{b:.2f})" for a, b, _, l in spans if l == "heart") or "0"
+    whine_on = "+".join(f"between(t,{a:.2f},{b:.2f})" for a, b, _, l in spans if l == "whine") or "0"
+    heart, whine = work / "heart.wav", work / "whine.wav"
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+         f"aevalsrc='0.9*sin(2*PI*48*t)*(exp(-18*mod(t,0.86))+0.7*exp(-18*mod(t-0.22,0.86))*gte(mod(t,0.86),0.22))':s=44100:d={D:.2f}",
+         "-af", f"lowpass=f=150,volume='0.5*gt({heart_on},0)':eval=frame", "-ac", "2", str(heart)])
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+         f"aevalsrc='0.05*sin(2*PI*1180*t)*(0.5+0.5*sin(2*PI*0.4*t))+0.04*sin(2*PI*1245*t)':s=44100:d={D:.2f}",
+         "-af", f"volume='0.6*gt({whine_on},0)':eval=frame", "-ac", "2", str(whine)])
     fc = ("[0:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=2[v1][v2];"
           "[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[dr];[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[wi];"
-          "[dr][wi]amix=inputs=2:normalize=0,volume=0.22,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
-          f"volume='if(gte(t,{t_end:.2f}),1.9,1)':eval=frame[bed];"
+          "[4:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[hb];[5:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[wh];"
+          "[dr][wi][hb][wh]amix=inputs=4:normalize=0,volume=0.22,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
+          f"volume='{bed_expr}':eval=frame[bed];"
           "[bed][v1]sidechaincompress=threshold=0.04:ratio=8:attack=15:release=450[duck];")
     if n:
         fc += f"[3:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.55,asplit={n}" + "".join(f"[b{k}]" for k in range(n)) + ";"
@@ -693,7 +742,7 @@ def mix_sound(joined, final, clips, data, work):
     fc += "[v2][duck]" + "".join(f"[d{k}]" for k in range(n)) + \
           f"amix=inputs={2 + n}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
     run(["ffmpeg", "-y", "-i", str(joined), "-i", str(drone), "-i", str(wind), "-i", str(boom),
-         "-filter_complex", fc, "-map", "0:v", "-map", "[a]", *FINAL_V,
+         "-i", str(heart), "-i", str(whine), "-filter_complex", fc, "-map", "0:v", "-map", "[a]", *FINAL_V,
          "-c:a", "aac", "-b:a", "192k", "-ar", "44100", str(final)])
 
 
@@ -723,10 +772,11 @@ def main(script_path):
     for i, cut in enumerate(data["cuts"], 1):
         ending = i == n_cuts and data.get("eerie_ending", True)
         cut["_ending"] = ending
+        cut["_mood"] = mood_of(i, n_cuts, cut)
         if segs:
             raw = segs[i - 1]
         else:
-            st = tts_style + (" 이 문장은 아주 낮고 느리게, 속삭이듯 소름 돋게, 끝을 흐리며." if ending else "")
+            st = tts_style + " 이 문장은 " + MOODS[cut["_mood"]]["voice"] + "."
             raw = CACHE / f"tts_{key(cut['narration'], st, voice)}.wav"
             if not raw.exists():
                 gen_audio(cut["narration"], st, raw)
