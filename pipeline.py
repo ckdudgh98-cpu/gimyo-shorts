@@ -132,9 +132,38 @@ def gcp_token():
     return json.loads(gcp_meta("instance/service-accounts/default/token"))["access_token"]
 
 
-def vertex_image(prompt, path):
-    """구글 클라우드(Vertex) Gemini 이미지 생성 - API 키 불필요, 구글 클라우드 요금에 합산"""
+def studio_image(prompt, path):
+    """Google AI Studio(GEMINI_API_KEY) 이미지 생성 - 무료 할당량 사용. 성공하면 True"""
     import base64
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if not key or key == "none":
+        return False
+    for m in [os.environ.get("STUDIO_IMAGE_MODEL", "gemini-2.5-flash-image"), "gemini-3.1-flash-image-preview"]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+        body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"],
+                                     "imageConfig": {"aspectRatio": "16:9"}}}
+        req = urllib.request.Request(url, data=json.dumps(body).encode(),
+                                     headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                resp = json.load(r)
+        except urllib.error.HTTPError as e:
+            print(f"  AI Studio 이미지 {m} 실패 {e.code} -> 다음 방법 ({e.read().decode()[:90]})")
+            continue
+        for part in resp.get("candidates", [{}])[0].get("content", {}).get("parts", []):
+            d = part.get("inlineData") or part.get("inline_data")
+            if d and d.get("data"):
+                Path(path).write_bytes(base64.b64decode(d["data"]))
+                return True
+    return False
+
+
+def vertex_image(prompt, path):
+    """이미지 생성: 1) AI Studio 무료(GEMINI_API_KEY) 2) Vertex 3) (호출자가) fal.ai 대체"""
+    import base64
+    if studio_image(prompt, path):
+        return
     project = os.environ.get("PROJECT_ID") or gcp_meta("project/project-id")
     token = gcp_token()
     models = [os.environ.get("IMAGE_MODEL", "gemini-3.1-flash-image"), "gemini-3.1-flash-image-preview",
