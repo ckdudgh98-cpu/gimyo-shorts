@@ -176,7 +176,7 @@ def vertex_image(prompt, path):
                 "generationConfig": {"responseModalities": ["TEXT", "IMAGE"],
                                      "imageConfig": {"aspectRatio": "16:9"}}}
         req = urllib.request.Request(url, data=json.dumps(body).encode(),
-                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "x-goog-user-project": os.environ.get("PROJECT_ID", "")})
         try:
             with urllib.request.urlopen(req, timeout=180) as r:
                 resp = json.load(r)
@@ -394,7 +394,7 @@ def tts_request(text, path, prompt="", cfg=None):
                 "audioConfig": {"audioEncoding": "LINEAR16", "sampleRateHertz": 24000}}
         req = urllib.request.Request(
             "https://texttospeech.googleapis.com/v1/text:synthesize", data=json.dumps(body).encode(),
-            headers={"Authorization": f"Bearer {gcp_token()}", "Content-Type": "application/json"})
+            headers={"Authorization": f"Bearer {gcp_token()}", "Content-Type": "application/json", "x-goog-user-project": os.environ.get("PROJECT_ID", "")})
         try:
             with urllib.request.urlopen(req, timeout=240) as r:
                 Path(path).write_bytes(base64.b64decode(json.load(r)["audioContent"]))

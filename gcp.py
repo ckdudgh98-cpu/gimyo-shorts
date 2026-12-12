@@ -40,7 +40,7 @@ def token():
 
 def post(url, body, timeout=300):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={
-        "Authorization": f"Bearer {token()}", "Content-Type": "application/json",
+        "Authorization": f"Bearer {token()}", "Content-Type": "application/json", "x-goog-user-project": os.environ.get("PROJECT_ID", ""),
         "x-goog-user-project": project()})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
