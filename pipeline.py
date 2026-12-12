@@ -663,10 +663,13 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     dur = round(duration(aud) * FPS) / FPS
     frames = int(round(dur * FPS))
     chunks = split_subs(cut["narration"])
-    total = sum(len(c) for c in chunks)
+    # 음성으로 읽는 길이 기준으로 자막 시간 배분 (11,000년 -> 만천년 등), 컷 끝 쉼은 제외
+    weights = [max(1, len(clean_sub(say(c)).replace(" ", ""))) for c in chunks]
+    total = sum(weights)
+    active = max(0.5, dur - float(os.environ.get("SENTENCE_PAUSE", "0.7")))
     subs, t = [], 0.0
     for k, c in enumerate(chunks):
-        span = dur * len(c) / total
+        span = active * weights[k] / total
         f = work / f"sub_{i:02d}_{k}.png"
         if cut.get("sub_style") == "horror":
             render_sub(c, f, "#ff3b3b", start=84)
