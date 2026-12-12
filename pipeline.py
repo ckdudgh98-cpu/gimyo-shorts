@@ -639,7 +639,7 @@ def render_sub(text, out, color="white", start=66):
         size -= 2
         f = ImageFont.truetype(FONT_BOLD, size)
     widths = [tmp.textlength(l, font=f) for l in lines]
-    lh, pad = 88, 22
+    lh, pad = max(88, int(size * 1.3)), 22
     w = int(max(widths)) + pad * 2
     h = lh * len(lines) + pad
     im = Image.new("RGBA", (W, h), (0, 0, 0, 0))
