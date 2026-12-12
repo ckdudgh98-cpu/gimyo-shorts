@@ -33,7 +33,7 @@
   "cuts": [
     {
       "narration": "텐트는 안쪽에서 찢겨 있었습니다.",
-      "image_prompt": "extreme close-up of a canvas tent wall on a snowy slope at night, long vertical knife slashes cut through the fabric from the inside, torn flaps hanging, snow blowing through the cuts",
+      "image_prompt": "a small canvas tent on a snowy mountain slope at night, seen from outside, the side wall of the tent has two long vertical cuts slashed through the fabric, torn flaps hanging open, dark inside, snow blowing, the tent is clearly recognizable",
       "fx": [
         "snow",
         "shake"
@@ -102,7 +102,7 @@
       "fx": [
         "snow"
       ],
-      "video_query": "snow slope winter night blizzard"
+      "video_query": "snowy mountain slope night"
     },
     {
       "narration": "석 달 뒤, 눈이 녹은 계곡에서 마지막 네 명이 나옵니다.",
@@ -161,7 +161,7 @@
       "fx": [
         "snow"
       ],
-      "video_query": "avalanche snow"
+      "video_query": "avalanche"
     },
     {
       "narration": "도중에 돌아간 단 한 사람만이, 살아남았습니다.",

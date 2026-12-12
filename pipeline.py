@@ -165,35 +165,31 @@ def vertex_image(prompt, path):
     raise RuntimeError(f"Vertex 이미지 생성 실패: {last}")
 
 
+_CHECK = {"ok": None}
+
+
 def image_matches(img_path, description):
-    """AI가 장면을 보고 대본 설명과 맞는지 검사 (Gemini 비전). 검사 자체가 실패하면 통과로 처리."""
-    if MOCK or os.environ.get("IMAGE_CHECK", "1") != "1":
-        return True, ""
+    """AI가 장면을 보고 대본 설명과 맞는지 검사 (Gemini 비전).
+    돌려줌: (맞음?, 이유, 검사됨?) - 검사 모델이 안 되면 검사됨=False"""
+    if MOCK or os.environ.get("IMAGE_CHECK", "1") != "1" or _CHECK["ok"] is False:
+        return True, "", False
     import base64
+    import gcp
+    mime = "image/png" if str(img_path).endswith(".png") else "image/jpeg"
+    q = ("이 이미지가 다음 장면 설명과 맞는지 엄격하게 판단해. 시간대(낮/밤), 장소, 핵심 사물이 다르면 NO. "
+         "다큐멘터리 쇼츠에 그대로 써도 될 만큼 맞으면 YES. 첫 단어는 YES 또는 NO, 그다음 한 문장 이유(영어).\n"
+         "장면 설명: " + description)
     try:
-        project = os.environ.get("PROJECT_ID") or gcp_meta("project/project-id")
-        token = gcp_token()
-        mime = "image/png" if str(img_path).endswith(".png") else "image/jpeg"
-        q = ("이 이미지가 다음 장면 설명과 맞는지 엄격하게 판단해. 다큐멘터리 쇼츠에 그대로 써도 될 만큼 맞으면 YES, "
-             "아니면 NO. 첫 단어는 YES 또는 NO, 그다음 한 문장 이유(영어).\n장면 설명: " + description)
-        body = {"contents": [{"role": "USER", "parts": [
-            {"inlineData": {"mimeType": mime, "data": base64.b64encode(Path(img_path).read_bytes()).decode()}},
-            {"text": q}]}]}
-        for m in [os.environ.get("CHECK_MODEL", "gemini-3.1-flash"), "gemini-2.5-flash"]:
-            url = (f"https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/"
-                   f"publishers/google/models/{m}:generateContent")
-            req = urllib.request.Request(url, data=json.dumps(body).encode(),
-                                         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
-            try:
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    resp = json.load(r)
-            except urllib.error.HTTPError:
-                continue
-            ans = "".join(p.get("text", "") for p in resp["candidates"][0]["content"]["parts"]).strip()
-            return not ans.upper().startswith("NO"), ans[:200]
+        ans = gcp.gemini([{"inlineData": {"mimeType": mime, "data": base64.b64encode(Path(img_path).read_bytes()).decode()}},
+                          {"text": q}], temperature=0.0,
+                         models=[os.environ.get("CHECK_MODEL"), "gemini-3.1-flash", "gemini-2.5-flash", "gemini-3.1-pro"])
+        _CHECK["ok"] = True
+        ans = ans.strip()
+        return not ans.upper().startswith("NO"), ans[:200], True
     except Exception as e:
-        print(f"  (장면 검사 건너뜀: {e})")
-    return True, ""
+        _CHECK["ok"] = False
+        print(f"  !! 장면 검사 모델을 쓸 수 없음 -> 이후 검사 생략 ({str(e)[:150]})")
+        return True, "", False
 
 
 def ai_image(prompt, path):
@@ -254,7 +250,10 @@ def pixabay_video(query, used, credits, desc=""):
         if desc:
             still = CACHE / f"pixabay_{v['id']}.jpg"
             run(["ffmpeg", "-y", "-ss", "1", "-i", str(path), "-frames:v", "1", str(still)])
-            ok, why = image_matches(still, desc)
+            ok, why, checked = image_matches(still, desc)
+            if not checked:
+                print("  장면 검사를 할 수 없어 실제 영상 대신 AI 이미지 사용")
+                return None
             if not ok:
                 print(f"  Pixabay {v['id']} 장면 불일치 -> 다음 영상 ({why[:60]})")
                 used.add(page)
@@ -296,7 +295,7 @@ def scene_source(cut, style, used, credits, block):
                     path.write_bytes(http_get(cand["url"]))
                 rule = (" (실제 수사 기록 문서 스캔. 시신·부상·피·부검 사진이 들어 있으면 반드시 NO)" if is_doc else
                         " (실제 기록 사진. 시신, 부상, 피, 부검 장면, 글자만 있는 문서 스캔이면 반드시 NO)")
-                ok, why = image_matches(path, cut.get("image_prompt", "") + rule)
+                ok, why, _ = image_matches(path, cut.get("image_prompt", "") + rule)
                 if not ok:
                     print(f"  사진 제외: {cand['title']} ({why[:60]})")
                     used.add(cand["url"])
@@ -314,7 +313,7 @@ def scene_source(cut, style, used, credits, block):
         extra = ""
         for attempt in range(3):          # 장면이 대본과 안 맞으면 최대 2번 다시 그림
             ai_image(prompt + extra, path)
-            ok, why = image_matches(path, cut["image_prompt"])
+            ok, why, _ = image_matches(path, cut["image_prompt"])
             if ok:
                 break
             print(f"  장면 불일치({why}) -> 다시 생성")
