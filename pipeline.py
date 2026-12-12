@@ -287,6 +287,12 @@ def scene_source(cut, style, used, credits, block):
                 path = CACHE / f"photo_{key(cand['url'])}.jpg"
                 if not path.exists():
                     path.write_bytes(http_get(cand["url"]))
+                ok, why = image_matches(path, cut.get("image_prompt", "") +
+                                        " (실제 기록 사진. 시신, 부상, 피, 부검 장면, 글자만 있는 문서 스캔이면 반드시 NO)")
+                if not ok:
+                    print(f"  사진 제외: {cand['title']} ({why[:60]})")
+                    used.add(cand["url"])
+                    continue
                 used.add(cand["url"])
                 credits.append(cand)
                 print(f"  실제 사진 사용: {cand['title']} ({cand['license']})")

@@ -10,13 +10,20 @@
   "style": "cinematic documentary still, 1959 Soviet Ural mountains, desaturated cold blue-gray palette, heavy film grain, volumetric fog, low-key lighting, 35mm lens, ominous atmosphere, wide 16:9 frame, no text, no watermark",
   "tts_style": "다큐멘터리 내레이터처럼 낮고 어둡게, 쉬지 않고 이어 말하며 긴장감 있게",
   "photo_block": [
-    "body",
-    "bodies",
-    "corpse",
+    "Page",
+    "Volume",
     "autopsy",
+    "bodies",
+    "body",
+    "corpse",
+    "document",
     "morgue",
-    "тело",
+    "verso",
+    "Лист",
+    "Том",
+    "протокол",
     "тела",
+    "тело",
     "труп"
   ],
   "sources": [
@@ -44,12 +51,12 @@
     },
     {
       "narration": "열 명 중 아홉 명이, 돌아오지 않았습니다.",
-      "photo_query": "Dyatlov group hikers 1959",
+      "photo_query": "incategory:\"Dyatlov_Pass_incident\" group",
       "image_prompt": "group of young Soviet hikers in 1950s winter clothing with backpacks and skis in a snowy forest, vintage black and white photo look"
     },
     {
       "narration": "수색대가 텐트를 찾은 건 3주 뒤였습니다.",
-      "photo_query": "Dyatlov Pass search party",
+      "photo_query": "incategory:\"Dyatlov_Pass_incident\" search",
       "image_prompt": "silhouettes of Soviet rescue search party in heavy winter coats walking in a line across a vast snowfield, overcast sky",
       "fx": [
         "snow"
@@ -57,7 +64,7 @@
     },
     {
       "narration": "텐트 안엔 신발과 외투가 그대로였죠.",
-      "photo_query": "Dyatlov tent snow",
+      "photo_query": "incategory:\"Dyatlov_Pass_incident\" tent",
       "image_prompt": "a half-collapsed canvas tent buried in snow, boots and coats visible inside, overcast daylight, documentary photo"
     },
     {
