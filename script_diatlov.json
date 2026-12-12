@@ -56,10 +56,17 @@
     },
     {
       "narration": "수색대가 텐트를 찾은 건 3주 뒤였습니다.",
-      "photo_query": "incategory:\"Dyatlov_Pass_incident\" search",
+      "photo_query": "incategory:\"Dyatlov_Pass_incident\" Volume",
       "image_prompt": "silhouettes of Soviet rescue search party in heavy winter coats walking in a line across a vast snowfield, overcast sky",
       "fx": [
         "snow"
+      ],
+      "doc": true,
+      "photo_desc_has": [
+        "initiat",
+        "open",
+        "возбужд",
+        "institut"
       ]
     },
     {
@@ -127,11 +134,26 @@
       "fx": [
         "shake",
         "boom"
+      ],
+      "photo_query": "incategory:\"Dyatlov_Pass_incident\" Volume",
+      "doc": true,
+      "photo_desc_has": [
+        "radiolog",
+        "радиолог",
+        "radiation"
       ]
     },
     {
       "narration": "당시 결론은, 불가항력적인 자연의 힘.",
-      "image_prompt": "an old Soviet case file folder with a red stamp lying on a desk, dramatic side light, close-up, no readable text"
+      "image_prompt": "an old Soviet case file folder with a red stamp lying on a desk, dramatic side light, close-up, no readable text",
+      "photo_query": "incategory:\"Dyatlov_Pass_incident\" Volume",
+      "doc": true,
+      "photo_desc_has": [
+        "terminat",
+        "прекращ",
+        "closing",
+        "close"
+      ]
     },
     {
       "narration": "2020년엔 눈사태로 결론 났지만, 논쟁은 끝나지 않았습니다.",

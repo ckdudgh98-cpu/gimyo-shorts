@@ -114,6 +114,7 @@ def commons_query(extra):
             "author": strip_html(meta.get("Artist", {}).get("value", "")) or "Unknown",
             "license": meta.get("LicenseShortName", {}).get("value", lic),
             "page": info.get("descriptionurl", ""),
+            "desc": strip_html(meta.get("ImageDescription", {}).get("value", ""))[:400],
         })
     return out
 
@@ -281,14 +282,21 @@ def scene_source(cut, style, used, credits, block):
         try:
             found = commons_file(q) if cut.get("photo_file") else commons_search(q)
             print(f"  사진 검색 '{q}': 쓸 수 있는 사진 {len(found)}장")
+            want = [w.lower() for w in cut.get("photo_desc_has", [])]
+            is_doc = bool(cut.get("doc"))
             for cand in found:
-                if cand["url"] in used or any(b.lower() in cand["title"].lower() for b in block):
+                if cand["url"] in used:
+                    continue
+                if not is_doc and any(b.lower() in cand["title"].lower() for b in block):
+                    continue
+                if want and not any(w in (cand["title"] + " " + cand.get("desc", "")).lower() for w in want):
                     continue
                 path = CACHE / f"photo_{key(cand['url'])}.jpg"
                 if not path.exists():
                     path.write_bytes(http_get(cand["url"]))
-                ok, why = image_matches(path, cut.get("image_prompt", "") +
-                                        " (실제 기록 사진. 시신, 부상, 피, 부검 장면, 글자만 있는 문서 스캔이면 반드시 NO)")
+                rule = (" (실제 수사 기록 문서 스캔. 시신·부상·피·부검 사진이 들어 있으면 반드시 NO)" if is_doc else
+                        " (실제 기록 사진. 시신, 부상, 피, 부검 장면, 글자만 있는 문서 스캔이면 반드시 NO)")
+                ok, why = image_matches(path, cut.get("image_prompt", "") + rule)
                 if not ok:
                     print(f"  사진 제외: {cand['title']} ({why[:60]})")
                     used.add(cand["url"])
@@ -296,7 +304,7 @@ def scene_source(cut, style, used, credits, block):
                 used.add(cand["url"])
                 credits.append(cand)
                 print(f"  실제 사진 사용: {cand['title']} ({cand['license']})")
-                return "image", path
+                return ("doc" if is_doc else "image"), path
             print(f"  '{q}' 로 쓸 수 있는 사진이 없어 AI 이미지로 대체")
         except Exception as e:
             print(f"  사진 검색 실패({e}) -> AI 이미지로 대체")
@@ -520,6 +528,11 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
         sc = (f"[1:v]scale={SCENE_W * 2}:{SCENE_H * 2}:force_original_aspect_ratio=increase,"
               f"crop={SCENE_W * 2}:{SCENE_H * 2},"
               f"zoompan=z='{z}':x='{px}':y='ih/2-(ih/zoom/2)':d={frames}:s={SCENE_W}x{SCENE_H}:fps={FPS}")
+    elif kind == "doc":
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(src)]
+        sc = (f"[1:v]scale=1240:-2,crop={SCENE_W}:{SCENE_H}:(iw-{SCENE_W})/2:"
+              f"'min(ih-{SCENE_H},ih*0.12+(ih*0.45)*t/{dur:.2f})',"
+              f"eq=contrast=1.15:brightness=-0.03:saturation=0.6,colorbalance=rs=0.05:bs=-0.05,vignette=PI/4")
     elif kind == "video":
         inputs += ["-stream_loop", "-1", "-i", str(src)]
         sc = (f"[1:v]scale={SCENE_W}:{SCENE_H}:force_original_aspect_ratio=increase,"
@@ -676,7 +689,7 @@ if __name__ == "__main__":
         res = commons_search(sys.argv[2], limit=50)
         print(f"'{sys.argv[2]}' 쓸 수 있는 사진 {len(res)}장")
         for r in res[:40]:
-            print(f"- {r['title']} | {r['license']} | {r['author'][:40]}\n  {r['page']}")
+            print(f"- {r['title']} | {r['license']} | {r['author'][:40]}\n  {r.get('desc','')[:150]}\n  {r['page']}")
         sys.exit(0)
     if not FONT_BLACK or not FONT_BOLD:
         sys.exit("한글 폰트(Noto Sans CJK)를 찾지 못했습니다.")
