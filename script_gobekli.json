@@ -45,7 +45,7 @@
       "mood": "tension"
     },
     {
-      "narration": "1963년 처음 조사됐고, 1995년 발굴이 시작됐습니다.",
+      "narration": "1995년부터 발굴이 시작됐습니다.",
       "video_query": "archaeological excavation trench stone",
       "mood": "calm"
     },
@@ -55,12 +55,12 @@
       "mood": "tension"
     },
     {
-      "narration": "기둥은 수십 년마다 흙에 묻히고, 새 돌로 다시 세워졌습니다. 이유는 알려지지 않았습니다.",
+      "narration": "기둥은 수십 년마다 묻히고 다시 세워졌습니다. 이유는 모릅니다.",
       "image_prompt": "a massive T-shaped limestone monolith in a prehistoric stone enclosure in Anatolia, partly buried in earth, dim dusk light, no people, no text, no classical architecture",
       "mood": "sad"
     },
     {
-      "narration": "만든 사람들은 사냥과 채집으로 살았고, 일부는 초기 곡식을 먹었습니다.",
+      "narration": "만든 사람들은 사냥과 채집으로 살았습니다.",
       "video_query": "hunter gatherer ancient landscape",
       "mood": "calm"
     },
