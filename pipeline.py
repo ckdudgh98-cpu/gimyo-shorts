@@ -484,7 +484,10 @@ def narrate_whole(cuts, style, work):
             print(f"  {i + 1}번째 문장 길이가 이상함({d:.1f}초, 예상 {exp:.1f}초) -> 컷별 생성으로 대체")
             return None
         seg = work / f"seg_{i + 1:02d}.wav"
-        run(["ffmpeg", "-y", "-i", str(full), "-af", f"atrim={bounds[i]:.3f}:{bounds[i + 1]:.3f},asetpts=N/SR/TB",
+        # 문장 끝 음절이 잘리지 않도록 컷 경계 양쪽에 여유(0.15초)를 둠 (쉼 안이라 다음 문장과 겹치지 않음)
+        a = max(0.0, bounds[i] - (0.15 if i > 0 else 0.0))
+        b = min(total, bounds[i + 1] + (0.15 if i < n - 1 else 0.0))
+        run(["ffmpeg", "-y", "-i", str(full), "-af", f"atrim={a:.3f}:{b:.3f},asetpts=N/SR/TB",
              str(seg)])
         segs.append(seg)
     print(f"  나레이션을 {n}개 컷으로 나눔")
