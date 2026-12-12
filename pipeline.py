@@ -843,7 +843,7 @@ def main(script_path):
         ck = CACHE / ("clip_" + key(CLIP_VER, cut["narration"], cut["_mood"], str(round(duration(aud), 2)), kind,
                                     Path(str(src)).name, json.dumps(cut.get("fx", [])), str(ending),
                                     json.dumps(title_lines, ensure_ascii=False), data.get("case_tag", ""),
-                                    json.dumps(cut.get("graphic"), sort_keys=True, ensure_ascii=False), *([cut["sub_style"]] if cut.get("sub_style") else []))) + ".mp4")
+                                    json.dumps(cut.get("graphic"), sort_keys=True, ensure_ascii=False), *([cut["sub_style"]] if cut.get("sub_style") else [])) + ".mp4")
         clip = work / f"clip_{i:02d}.mp4"
         if ck.exists():
             shutil.copy(ck, clip)
