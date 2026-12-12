@@ -12,7 +12,10 @@ if ! command -v ffmpeg >/dev/null || ! fc-list | grep -qi "Noto Sans CJK"; then
   sudo apt-get install -y -qq ffmpeg fonts-noto-cjk >/dev/null
 fi
 python3 -c "import PIL, playwright" 2>/dev/null || pip install -q --user pillow playwright fal-client
-python3 -m playwright install chromium >/dev/null 2>&1 || true
+# 브라우저는 한 번만 설치 (이미 있으면 건너뜀)
+if ! ls -d ~/.cache/ms-playwright/chromium* >/dev/null 2>&1; then
+  python3 -m playwright install chromium || true
+fi
 # API 키는 Secret Manager에서 가져와 환경변수로 넣음
 for S in GEMINI_API_KEY FAL_KEY PIXABAY_KEY; do
   V=$(gcloud secrets versions access latest --secret=$S 2>/dev/null || echo none)
