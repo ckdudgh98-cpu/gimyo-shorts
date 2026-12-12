@@ -464,7 +464,8 @@ def narrate_whole(cuts, style, work):
     for i in range(n):
         d = bounds[i + 1] - bounds[i]
         exp = chars[i] / rate
-        if not (0.35 * exp <= d <= 2.6 * exp + 0.8):
+        # 문장을 덜 읽고 넘어간 경우(짧게 끝남)를 잡아내려고 하한을 올림
+        if not (0.6 * exp <= d <= 2.6 * exp + 0.8):
             print(f"  {i + 1}번째 문장 길이가 이상함({d:.1f}초, 예상 {exp:.1f}초) -> 컷별 생성으로 대체")
             return None
         seg = work / f"seg_{i + 1:02d}.wav"
