@@ -1,10 +1,10 @@
 {
-  "title": "약 1만 1천 년 전 돌기둥 | 농사도 없던 시대에 누가 세웠나",
+  "title": "약 만천년 전 돌기둥 | 농사도 없던 시대에 누가 세웠나",
   "title_lines": [
-    "약 1만 1천 년 전",
+    "약 만천년 전",
     "농사도 없던 시대의 돌기둥"
   ],
-  "speed": 1.2,
+  "speed": 1.3,
   "dark_voice": true,
   "bgm": true,
   "style": "cinematic documentary still, ancient Anatolian hilltop megalithic enclosure, T-shaped limestone pillars, muted warm-dark palette, heavy film grain, low-key lighting, 35mm lens, ominous silence, wide 16:9 frame, no text, no watermark",
@@ -25,7 +25,7 @@
   "case_tag": "CASE FILE · GOBEKLI TEPE",
   "cuts": [
     {
-      "narration": "튀르키예 남동부의 한 언덕. 약 1만 1천 년 전, 아직 농사도 없던 시대입니다.",
+      "narration": "튀르키예 남동부의 한 언덕. 약 만천년 전, 아직 농사도 없던 시대입니다.",
       "image_prompt": "ancient hilltop in southeastern Anatolia at dusk, low stone ring structures emerging from the ground, dry grassland, no people, no text",
       "video_query": "ancient ruins hilltop sunset",
       "photo_query": "Göbekli Tepe",
@@ -45,7 +45,7 @@
       "mood": "tension"
     },
     {
-      "narration": "1963년 처음 조사됐지만, 그 가치를 알아본 건 1994년. 발굴은 1995년에 시작됐습니다.",
+      "narration": "1963년 처음 조사됐고, 1995년 발굴이 시작됐습니다.",
       "video_query": "archaeological excavation trench stone",
       "mood": "calm"
     },
