@@ -24,7 +24,7 @@
   "case_tag": "CASE FILE · FLIGHT 19 1945",
   "cuts": [
     {
-      "narration": "1945년 12월 5일, 플로리다 상공. 비행기 다섯 대가 이륙합니다. 14명이 탔습니다.",
+      "narration": "1945년 12월 5일, 비행기 다섯 대가 플로리다 상공으로 떠오릅니다. 14명이 탔습니다.",
       "image_prompt": "five US Navy TBM Avenger torpedo bombers flying low over a turquoise tropical sea, 1940s vintage look, dramatic overcast sky, no text, no people in close-up",
       "video_query": "ocean waves aerial overcast",
       "fx": [
@@ -72,7 +72,7 @@
       "mood": "tension"
     },
     {
-      "narration": "어떤 설도 확정되지 않았습니다. 그날 무슨 일이 있었을까요?",
+      "narration": "어떤 설도 확정되지 않았습니다. 그 다섯 대는 대체 어디로 사라진 걸까요",
       "image_prompt": "empty dark ocean at night under a faint moon, lonely calm, no people, no text",
       "mood": "eerie",
       "fx": [
