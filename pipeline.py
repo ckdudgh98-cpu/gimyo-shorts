@@ -321,36 +321,106 @@ def scene_source(cut, style, used, credits, block):
     return "image", path
 
 
-def chosen_voice():
-    """목소리: 환경변수 > voice.json(샘플 듣고 고른 것) > 기본값"""
-    if os.environ.get("CLOUD_TTS_VOICE"):
-        return os.environ["CLOUD_TTS_VOICE"]
+def voice_cfg():
+    """목소리 설정: voice.json(샘플 듣고 고른 것) > 기본값(Gemini-TTS Algenib)"""
+    cfg = {"engine": "gemini", "voice": "Algenib", "model": "gemini-2.5-pro-tts"}
     if os.path.exists("voice.json"):
-        return json.load(open("voice.json", encoding="utf-8"))["voice"]
-    return "ko-KR-Chirp3-HD-Algenib"
+        v = json.load(open("voice.json", encoding="utf-8"))
+        if v.get("voice", "").startswith("ko-KR-Chirp3-HD-"):   # 예전 선택 -> 같은 이름의 Gemini 목소리로
+            v = {"engine": "gemini", "voice": v["voice"].rsplit("-", 1)[-1]}
+        cfg.update(v)
+    if os.environ.get("TTS_ENGINE"):
+        cfg["engine"] = os.environ["TTS_ENGINE"]
+    return cfg
 
 
-def cloud_tts(text, path):
-    """구글 클라우드 Text-to-Speech (프로젝트 무료 사용량, API 키 불필요)"""
+def chosen_voice():
+    c = voice_cfg()
+    return f"{c['engine']}:{c['voice']}:{c.get('model', '')}"
+
+
+def say(text):
+    """읽기 좋게 바꾸기 (화면 자막은 그대로)"""
+    t = re.sub(r"(\d)\s*km", r"\1킬로미터", text)
+    t = re.sub(r"(\d)\s*m\b", r"\1미터", t)
+    t = t.replace("°C", "도").replace("%", "퍼센트")
+    return t
+
+
+def tts_request(text, path, prompt="", cfg=None):
+    """구글 클라우드 Text-to-Speech. Gemini-TTS(톤 지시 가능) 우선, 안 되면 Chirp 3 HD"""
     import base64
-    token = gcp_token()
-    voices = [chosen_voice(), "ko-KR-Chirp3-HD-Enceladus",
-              "ko-KR-Chirp3-HD-Charon", "ko-KR-Neural2-C", "ko-KR-Wavenet-C"]
+    cfg = cfg or voice_cfg()
+    tries = []
+    if cfg["engine"] == "gemini":
+        for m in [cfg.get("model"), "gemini-2.5-pro-tts", "gemini-2.5-flash-tts", "gemini-3.1-flash-tts-preview"]:
+            if m:
+                tries.append(({"text": text, "prompt": prompt} if prompt else {"text": text},
+                              {"languageCode": "ko-KR", "name": cfg["voice"], "model_name": m}))
+    chirp = cfg["voice"] if cfg["voice"].startswith("ko-KR-") else f"ko-KR-Chirp3-HD-{cfg['voice']}"
+    tries.append(({"text": text}, {"languageCode": "ko-KR", "name": chirp}))
     last = ""
-    for v in voices:
-        body = {"input": {"text": text}, "voice": {"languageCode": "ko-KR", "name": v},
+    for inp, voice in tries:
+        body = {"input": inp, "voice": voice,
                 "audioConfig": {"audioEncoding": "LINEAR16", "sampleRateHertz": 24000}}
         req = urllib.request.Request(
             "https://texttospeech.googleapis.com/v1/text:synthesize", data=json.dumps(body).encode(),
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+            headers={"Authorization": f"Bearer {gcp_token()}", "Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=240) as r:
                 Path(path).write_bytes(base64.b64decode(json.load(r)["audioContent"]))
-            return
+            return voice.get("model_name", voice["name"])
         except urllib.error.HTTPError as e:
-            last = f"{e.code}: {e.read().decode()[:400]}"
-            print(f"  음성 {v} 실패 -> 다음 목소리 시도 ({last[:80]})")
-    sys.exit(f"Cloud TTS 오류 {last}")
+            last = f"{e.code}: {e.read().decode()[:300]}"
+            print(f"  음성 {voice.get('model_name', voice['name'])} 실패 -> 다음 ({last[:90]})")
+    sys.exit(f"음성 생성 오류 {last}")
+
+
+def silences(path, noise="-38dB", d=0.28):
+    r = subprocess.run(["ffmpeg", "-i", str(path), "-af", f"silencedetect=n={noise}:d={d}", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    st = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r)]
+    en = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r)]
+    return [(a, b) for a, b in zip(st, en)]
+
+
+def narrate_whole(cuts, style, work):
+    """대본 전체를 한 번에 읽혀 자연스럽게 이어지게 한 뒤, 문장 사이 쉼에서 컷별로 나눔.
+    나누기가 확실하지 않으면 None (컷별 생성으로 대체)"""
+    cfg = voice_cfg()
+    if MOCK or cfg["engine"] != "gemini":
+        return None
+    lines = [say(c["narration"]) for c in cuts]
+    prompt = (style + " 각 줄이 끝날 때마다 반드시 1초 정도 쉬고 다음 줄을 읽어. "
+              "마지막 줄은 아주 낮고 느리게, 속삭이듯 소름 돋게, 끝을 흐리며 읽어.")
+    text = "\n".join(lines)
+    full = CACHE / f"ttsfull_{key(text, prompt, chosen_voice())}.wav"
+    if not full.exists():
+        used = tts_request(text, full, prompt, cfg)
+        print(f"  나레이션 전체 생성 ({used})")
+    n = len(cuts)
+    sil = sorted(silences(full), key=lambda x: x[1] - x[0], reverse=True)[:n - 1]
+    if len(sil) < n - 1:
+        print(f"  문장 사이 쉼을 {len(sil)}개만 찾음 (필요 {n - 1}) -> 컷별 생성으로 대체")
+        return None
+    cutpts = sorted((a + b) / 2 for a, b in sil)
+    total = duration(full)
+    bounds = [0.0] + cutpts + [total]
+    chars = [max(1, len(l.replace(" ", ""))) for l in lines]
+    rate = sum(chars) / total
+    segs = []
+    for i in range(n):
+        d = bounds[i + 1] - bounds[i]
+        exp = chars[i] / rate
+        if not (0.35 * exp <= d <= 2.6 * exp + 0.8):
+            print(f"  {i + 1}번째 문장 길이가 이상함({d:.1f}초, 예상 {exp:.1f}초) -> 컷별 생성으로 대체")
+            return None
+        seg = work / f"seg_{i + 1:02d}.wav"
+        run(["ffmpeg", "-y", "-i", str(full), "-af", f"atrim={bounds[i]:.3f}:{bounds[i + 1]:.3f},asetpts=N/SR/TB",
+             str(seg)])
+        segs.append(seg)
+    print(f"  나레이션을 {n}개 컷으로 나눔")
+    return segs
 
 
 def gen_audio(text, style, path):
@@ -359,8 +429,9 @@ def gen_audio(text, style, path):
         run(["ffmpeg", "-y", "-f", "lavfi", "-i", f"sine=frequency=220:duration={secs}",
              "-af", "apad=pad_dur=0.8", str(path)])
         return
-    if os.environ.get("TTS_ENGINE", "cloud") == "cloud":
-        return cloud_tts(text, path)
+    if voice_cfg()["engine"] in ("gemini", "chirp"):
+        tts_request(say(text), path, style)
+        return
     model = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts")
     body = {
         "contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": style}}]}],
@@ -388,17 +459,27 @@ def gen_audio(text, style, path):
         f.writeframes(data)
 
 
-def tighten_audio(src, dst, speed, dark=True):
-    """문장 사이 쉼 줄이기 + 속도 + (기본) 어둡고 낮은 다큐 톤으로 가공"""
-    af = ("aresample=24000,silenceremove=start_periods=1:start_threshold=-45dB:"
-          "stop_periods=-1:stop_duration=0.3:stop_threshold=-45dB:stop_silence=0.2")
+def tighten_audio(src, dst, speed, dark=True, ending=False):
+    """앞뒤 무음만 다듬고(말 중간은 건드리지 않음) 속도·톤 정리, 영상 프레임 단위로 길이 맞춤"""
+    trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03"
+    af = f"aresample=24000,{trim},areverse,{trim},areverse"
+    pitch = float(os.environ.get("VOICE_PITCH", "1.0")) if dark else 1.0
+    if abs(pitch - 1.0) > 0.005:
+        af += f",asetrate={int(24000 * pitch)},aresample=24000"
+    tempo = speed / pitch
+    if abs(tempo - 1.0) > 0.01:
+        af += f",atempo={tempo:.4f}"
     if dark:
-        pitch = float(os.environ.get("VOICE_PITCH", "0.97"))   # 아주 살짝만 낮춤 (울림 없음)
-        af += f",asetrate={int(24000 * pitch)},aresample=24000,atempo={speed / pitch:.4f}"
-        af += ",equalizer=f=160:t=q:w=1.2:g=2,acompressor=threshold=0.15:ratio=2.5:attack=10:release=200"
-    elif abs(speed - 1.0) > 0.01:
-        af += f",atempo={speed}"
-    run(["ffmpeg", "-y", "-i", str(src), "-af", af, "-ar", "44100", "-ac", "2", str(dst)])
+        af += ",equalizer=f=160:t=q:w=1.2:g=1.5,acompressor=threshold=0.2:ratio=2:attack=15:release=250"
+    if ending:   # 마지막 문장만: 낮게 울리며 사라지는 여운
+        af += ",aecho=0.8:0.6:90|180:0.22|0.12,apad=pad_dur=0.9"
+    af += ",afade=t=in:d=0.02,areverse,afade=t=in:d=0.06,areverse"
+    tmp = Path(str(dst) + ".tmp.wav")
+    run(["ffmpeg", "-y", "-i", str(src), "-af", af, "-ar", "44100", "-ac", "2", str(tmp)])
+    import math
+    D = math.ceil((duration(tmp) + 0.12) * FPS) / FPS          # 다음 문장 전 짧은 숨 + 프레임 정렬
+    run(["ffmpeg", "-y", "-i", str(tmp), "-af", f"apad,atrim=0:{D:.4f}", "-ar", "44100", "-ac", "2", str(dst)])
+    tmp.unlink()
 
 
 # ---------------- 화면 조립 ----------------
@@ -506,8 +587,8 @@ def first_frame(video, out):
 
 def make_clip(i, cut, kind, src, bg, aud, work, snow):
     clip = work / f"clip_{i:02d}.mp4"
-    dur = duration(aud) + 0.15
-    frames = int(dur * FPS) + 1
+    dur = round(duration(aud) * FPS) / FPS
+    frames = int(round(dur * FPS))
     chunks = split_subs(cut["narration"])
     total = sum(len(c) for c in chunks)
     subs, t = [], 0.0
@@ -546,6 +627,8 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     fx = cut.get("fx", [])
     if kind != "graphic":
         sc += ",noise=alls=4:allf=t,eq=brightness='0.025*sin(2*PI*t*2.3)':eval=frame"  # 필름 질감 + 깜빡임
+    if cut.get("_ending"):
+        sc += f",vignette=angle='PI/5+PI/5*t/{dur:.2f}':eval=frame"
     if "shake" in fx:
         sc += (f",scale={SCENE_W + 24}:{SCENE_H + 14},"
                f"crop={SCENE_W}:{SCENE_H}:x='12+8*sin(t*13)':y='7+5*sin(t*17)'")
@@ -591,15 +674,18 @@ def mix_sound(joined, final, clips, data, work):
          "aevalsrc='0.9*sin(2*PI*(70-35*t)*t)*exp(-2.8*t)+0.25*random(0)*exp(-14*t)':s=44100:d=1.8",
          "-af", "lowpass=f=900", "-ac", "2", str(boom)])
     # 충격음 위치: 첫 컷 + 그래픽 컷 시작
-    times, t = [], 0.0
+    times, t, t_end = [], 0.0, 1e9
     for i, (c, cut) in enumerate(zip(clips, data["cuts"]), 1):
-        if i == 1 or cut.get("graphic") or "boom" in cut.get("fx", []):
+        if i == 1 or cut.get("graphic") or "boom" in cut.get("fx", []) or cut.get("_ending"):
             times.append(int(t * 1000))
+        if cut.get("_ending"):
+            t_end = t
         t += duration(c)
     n = len(times)
     fc = ("[0:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=2[v1][v2];"
           "[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[dr];[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[wi];"
-          "[dr][wi]amix=inputs=2:normalize=0,volume=0.22,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[bed];"
+          "[dr][wi]amix=inputs=2:normalize=0,volume=0.22,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
+          f"volume='if(gte(t,{t_end:.2f}),1.9,1)':eval=frame[bed];"
           "[bed][v1]sidechaincompress=threshold=0.04:ratio=8:attack=15:release=450[duck];")
     if n:
         fc += f"[3:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.55,asplit={n}" + "".join(f"[b{k}]" for k in range(n)) + ";"
@@ -621,7 +707,7 @@ def main(script_path):
     tts_style = data.get("tts_style", "다큐멘터리 내레이터처럼 낮고 차분하게, 긴장감 있게")
     speed = float(data.get("speed", 1.08))
     title_lines = data.get("title_lines") or data.get("top_text", "").split("\n")
-    voice = os.environ.get("TTS_ENGINE", "cloud") + chosen_voice()
+    voice = chosen_voice()
 
     import graphics
     snow = None
@@ -630,14 +716,23 @@ def main(script_path):
         snow = work / "snow.mov"
         run(["ffmpeg", "-y", "-framerate", str(FPS), "-i", str(pat), "-c:v", "png", str(snow)])
 
-    used, credits, scenes, clips = set(), [], {}, []
+    used, credits, scenes, clips, auds = set(), [], {}, [], []
     last_still = None
+    n_cuts = len(data["cuts"])
+    segs = narrate_whole(data["cuts"], tts_style, work)      # 전체를 한 번에 읽혀 자연스럽게
     for i, cut in enumerate(data["cuts"], 1):
-        raw = CACHE / f"tts_{key(cut['narration'], tts_style, voice)}.wav"
-        if not raw.exists():
-            gen_audio(cut["narration"], tts_style, raw)
+        ending = i == n_cuts and data.get("eerie_ending", True)
+        cut["_ending"] = ending
+        if segs:
+            raw = segs[i - 1]
+        else:
+            st = tts_style + (" 이 문장은 아주 낮고 느리게, 속삭이듯 소름 돋게, 끝을 흐리며." if ending else "")
+            raw = CACHE / f"tts_{key(cut['narration'], st, voice)}.wav"
+            if not raw.exists():
+                gen_audio(cut["narration"], st, raw)
         aud = work / f"aud_{i:02d}.wav"
-        tighten_audio(raw, aud, speed, data.get("dark_voice", True))
+        tighten_audio(raw, aud, speed, data.get("dark_voice", True), ending=ending)
+        auds.append(aud)
 
         ref = cut.get("image_from")
         if ref:
@@ -663,10 +758,17 @@ def main(script_path):
         clips.append(make_clip(i, cut, kind, src, bg, aud, work, snow))
         print(f"컷 {i}/{len(data['cuts'])} 완료 ({kind})")
 
+    # 영상은 그대로 잇고, 나레이션은 끊김 없이 한 줄로 이어 붙여 합침 (이음새 잡음 방지)
     lst = work / "list.txt"
     lst.write_text("".join(f"file '{c.resolve()}'\n" for c in clips), encoding="utf-8")
-    joined = work / "joined.mp4"
-    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(joined)])
+    alst = work / "alist.txt"
+    alst.write_text("".join(f"file '{a.resolve()}'\n" for a in auds), encoding="utf-8")
+    vonly, narr = work / "video_only.mp4", work / "narration.wav"
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-an", "-c", "copy", str(vonly)])
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(alst), "-c:a", "pcm_s16le", str(narr)])
+    joined = work / "joined.mkv"
+    run(["ffmpeg", "-y", "-i", str(vonly), "-i", str(narr), "-map", "0:v", "-map", "1:a",
+         "-c:v", "copy", "-c:a", "pcm_s16le", "-shortest", str(joined)])
     final = out_dir / f"{slug}.mp4"
     if data.get("bgm", True):
         mix_sound(joined, final, clips, data, work)
