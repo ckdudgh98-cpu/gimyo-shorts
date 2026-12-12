@@ -60,9 +60,10 @@ def fetch_thumb(vid):
 
 
 def main():
-    cred = json.loads(os.environ.get("YOUTUBE_TOKEN", "{}") or "{}")
-    if not cred:
-        sys.exit("YOUTUBE_TOKEN이 비어 있습니다. 위 export 명령을 먼저 실행하세요.")
+    raw = os.environ.get("YOUTUBE_TOKEN", "").strip()
+    if not raw or raw == "none":
+        sys.exit("YOUTUBE_TOKEN이 비어 있습니다. export 명령을 다시 실행하거나, 유튜브 로그인이 안 됐다면 python3 upload.py setup 을 먼저 실행하세요.")
+    cred = json.loads(raw)
     tok = upload.access_token(cred)
     refs = []
     for line in Path("refs.txt").read_text(encoding="utf-8").splitlines():
