@@ -64,7 +64,17 @@ def analyze_one(url):
         part = {"fileData": {"fileUri": url, "mimeType": "video/mp4"}}
     else:
         raise ValueError("유튜브 주소나 gs:// 영상만 됩니다")
-    return gcp.gemini([part, {"text": PER_VIDEO}], json_out=True, temperature=0.2)
+    last = None
+    for attempt in range(2):   # JSON이 깨지면 한 번 더 요청
+        text = gcp.gemini([part, {"text": PER_VIDEO}], json_out=False, temperature=0.2)
+        t = text.strip()
+        if t.startswith("```"):
+            t = t.split("\n", 1)[1].rsplit("```", 1)[0]
+        try:
+            return json.loads(t)
+        except json.JSONDecodeError as e:
+            last = (e, text)
+    raise RuntimeError(f"JSON 형식 오류(재시도 실패): {last[0]}")
 
 
 def main(refs_file):
