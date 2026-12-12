@@ -422,9 +422,9 @@ MOODS = {
     "calm":    {"voice": "담담하고 차분하게", "bed": 0.8},
     "tension": {"voice": "속도는 평소처럼 또렷하게 유지하고, 숨죽이듯 긴장감 있게", "bed": 1.3, "layer": "heart", "visual": "tension"},
     "shock":   {"voice": "한 박자 멈췄다가 무겁고 단호하게 끊어서", "bed": 1.0, "boom": True, "visual": "shock"},
-    "eerie":   {"voice": "낮고 느리게, 소름 돋게, 숨소리 없이", "bed": 1.5, "layer": "whine", "visual": "cold"},
+    "eerie":   {"voice": "낮고 느리게, 소름 돋게", "bed": 1.5, "layer": "whine", "visual": "cold"},
     "sad":     {"voice": "낮고 애잔하게, 천천히", "bed": 0.7, "visual": "sad"},
-    "whisper": {"voice": "아주 낮게 속삭이듯, 끝을 흐리며, 숨소리 없이", "bed": 1.9, "layer": "whine", "visual": "dark"},
+    "whisper": {"voice": "아주 낮게 속삭이듯, 끝을 흐리며", "bed": 1.9, "layer": "whine", "visual": "dark"},
 }
 
 

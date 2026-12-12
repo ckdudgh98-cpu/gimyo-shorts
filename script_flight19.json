@@ -42,7 +42,7 @@
     {
       "narration": "비행 리더는 찰스 테일러 중위였고, 비행 경력은 약 2,500시간이었습니다.",
       "image_prompt": "1940s naval aviator silhouette standing beside an aircraft on a runway, vintage film grain, face hidden, no text",
-      "mood": "tension"
+      "mood": "calm"
     },
     {
       "narration": "날씨가 나빠지면서 무선 연락이 끊기기 시작했습니다.",
@@ -63,7 +63,7 @@
     {
       "narration": "해군 조사는 리더의 항법 실수를 원인으로 꼽았습니다. 나중에는 원인 불명으로 정정됐습니다.",
       "video_query": "old navy map ocean chart",
-      "mood": "tension",
+      "mood": "calm",
       "photo_query": "Bahamas nautical chart 1940s"
     },
     {
