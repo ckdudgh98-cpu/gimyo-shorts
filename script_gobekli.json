@@ -46,8 +46,15 @@
     },
     {
       "narration": "1995년부터 발굴이 시작됐습니다.",
-      "video_query": "archaeological excavation trench stone",
-      "mood": "calm"
+      "video_query": "ancient archaeological site stone ruins hand excavation",
+      "mood": "calm",
+      "video_avoid": [
+        "excavator",
+        "bulldozer",
+        "construction",
+        "machine",
+        "crane"
+      ]
     },
     {
       "narration": "신전이었을까요, 마을이었을까요? 목적은 아직 모릅니다.",
@@ -61,8 +68,16 @@
     },
     {
       "narration": "만든 사람들은 사냥과 채집으로 살았습니다.",
-      "video_query": "hunter gatherer ancient landscape",
-      "mood": "calm"
+      "video_query": "prehistoric stone tools Anatolia steppe wild landscape",
+      "mood": "calm",
+      "video_avoid": [
+        "great wall",
+        "china",
+        "modern",
+        "city",
+        "building",
+        "temple"
+      ]
     },
     {
       "narration": "농사도 없던 사람들이 왜 이 돌을 옮기고 세웠을까요?",

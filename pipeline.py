@@ -248,7 +248,15 @@ def ai_image(prompt, path):
     Path(path).write_bytes(http_get(result["images"][0]["url"]))
 
 
-def pixabay_video(query, used, credits, desc=""):
+NEG_TAGS = {
+    "excavator", "bulldozer", "construction", "crane", "digger", "machinery", "machine", "industrial",
+    "factory", "skyscraper", "office", "modern", "building", "bridge", "highway", "road", "car",
+    "great wall", "china", "chinese", "pyramid", "egypt", "egyptian", "temple of", "roman", "greek",
+    "tower", "city", "urban", "airplane", "drone",
+}
+
+
+def pixabay_video(query, used, credits, desc="", avoid=()):
     """Pixabay 무료 영상 (상업적 사용 가능, 출처 표시 권장). PIXABAY_KEY가 없으면 건너뜀."""
     k = os.environ.get("PIXABAY_KEY", "").strip()
     if not k or k.lower() == "none" or MOCK:
@@ -260,13 +268,19 @@ def pixabay_video(query, used, credits, desc=""):
     words = [w for w in query.lower().split() if len(w) > 2]
     bad = {"sunset", "sunrise", "sun", "summer", "beach", "city", "autumn", "fall", "flower", "spring",
            "woman", "man", "people", "girl", "boy", "fuji", "christmas", "sunny", "golden", "warm"}
+    # 시대·지역과 무관한 오매칭 방지 (현대 중장비, 다른 문명 건축물 등)
+    neg = set(NEG_TAGS) | {w.lower() for w in avoid}
 
     def score(v):
         tags = {t.strip() for t in v.get("tags", "").lower().split(",")}
         text = " ".join(tags)
         return sum(w in text for w in words) * 2 - sum(b in text for b in bad) * 5
 
-    hits = sorted(data.get("hits", []), key=score, reverse=True)
+    def rejected(v):
+        tags = " ".join(t.strip() for t in v.get("tags", "").lower().split(","))
+        return any(n in tags for n in neg)
+
+    hits = sorted((h for h in data.get("hits", []) if not rejected(h)), key=score, reverse=True)
     for v in hits:
         if score(v) < 2:          # 검색어와 상관없는 영상은 쓰지 않음
             break
@@ -304,7 +318,7 @@ def scene_source(cut, style, used, credits, block):
     q = cut.get("video_query")
     if q:
         try:
-            v = pixabay_video(q, used, credits, cut.get("image_prompt", ""))
+            v = pixabay_video(q, used, credits, cut.get("image_prompt", ""), cut.get("video_avoid", []))
             if v:
                 return "video", v
         except Exception as e:
@@ -671,8 +685,21 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     sil_in = [(a, b) for a, b in silences(aud, noise="-35dB", d=0.15) if a > 0.2 and b < dur - 0.2]
     cuts_t = None
     if len(chunks) > 1 and len(sil_in) >= len(chunks) - 1:
-        pick = sorted(sorted(sil_in, key=lambda x: x[1] - x[0], reverse=True)[:len(chunks) - 1])
-        cuts_t = [(a + b) / 2 for a, b in pick]
+        # 각 자막 경계의 목표 시점(글자 비율)에 가장 가까운 쉼을 골라, 순서를 지키며 배치
+        mids = [((a + b) / 2, b - a) for a, b in sil_in]
+        cuts_t, cum, last = [], 0, 0.0
+        for k in range(len(chunks) - 1):
+            cum += weights[k]
+            target = active * cum / total
+            cands = [(abs(m - target), m) for m, _ in mids if m > last + 0.3]
+            if not cands:
+                cuts_t = None
+                break
+            dist, m = min(cands)
+            if dist > 1.5:       # 가까운 쉼이 없으면 글자 비율 시점을 사용
+                m = target
+            cuts_t.append(m)
+            last = m
     subs, t = [], 0.0
     for k, c in enumerate(chunks):
         if cuts_t:
