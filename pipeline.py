@@ -378,6 +378,7 @@ def say(text):
     t = re.sub(r"(\d)\s*m\b", r"\1미터", t)
     t = t.replace("°C", "도").replace("%", "퍼센트")
     t = re.sub(r"(?<!\d)5대", "다섯 대", t)   # 자막은 5대, 음성은 다섯 대 (조사가 붙어도 변환)
+    t = t.replace("11,000년", "만천년")   # 자막은 11,000년, 음성은 만천년
     return t
 
 

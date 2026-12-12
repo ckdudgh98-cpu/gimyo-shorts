@@ -1,7 +1,7 @@
 {
-  "title": "약 만천년 전 돌기둥 | 농사도 없던 시대에 누가 세웠나",
+  "title": "약 11,000년 전 돌기둥 | 농사도 없던 시대에 누가 세웠나",
   "title_lines": [
-    "약 만천년 전",
+    "약 11,000년 전",
     "농사도 없던 시대의 돌기둥"
   ],
   "speed": 1.3,
@@ -25,7 +25,7 @@
   "case_tag": "CASE FILE · GOBEKLI TEPE",
   "cuts": [
     {
-      "narration": "튀르키예 남동부의 한 언덕. 약 만천년 전, 아직 농사도 없던 시대입니다.",
+      "narration": "튀르키예 남동부의 한 언덕. 약 11,000년 전, 아직 농사도 없던 시대입니다.",
       "image_prompt": "ancient hilltop in southeastern Anatolia at dusk, low stone ring structures emerging from the ground, dry grassland, no people, no text",
       "video_query": "ancient ruins hilltop sunset",
       "photo_query": "Göbekli Tepe",
