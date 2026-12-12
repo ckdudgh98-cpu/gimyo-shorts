@@ -829,7 +829,7 @@ def main(script_path):
             raw = segs[i - 1]
         else:
             st = tts_style + " 이 문장은 " + MOODS[cut["_mood"]]["voice"] + "."
-            raw = CACHE / f"tts_{key(cut['narration'], st, voice)}.wav"
+            raw = CACHE / f"tts_{key(say(cut['narration']), st, voice)}.wav"   # 음성용 문장 기준 (예전 오대 음성 재사용 방지)
             if not raw.exists():
                 gen_audio(cut["narration"], st, raw)
         aud = work / f"aud_{i:02d}.wav"
