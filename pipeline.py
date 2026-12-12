@@ -667,17 +667,27 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     weights = [max(1, len(clean_sub(say(c)).replace(" ", ""))) for c in chunks]
     total = sum(weights)
     active = max(0.5, dur - float(os.environ.get("SENTENCE_PAUSE", "0.7")))
+    # 자막 조각 경계를 컷 음성의 실제 쉼 위치에 맞춤 (쉼이 부족하면 글자 수 비율로 대체)
+    sil_in = [(a, b) for a, b in silences(aud, noise="-35dB", d=0.15) if a > 0.2 and b < dur - 0.2]
+    cuts_t = None
+    if len(chunks) > 1 and len(sil_in) >= len(chunks) - 1:
+        pick = sorted(sorted(sil_in, key=lambda x: x[1] - x[0], reverse=True)[:len(chunks) - 1])
+        cuts_t = [(a + b) / 2 for a, b in pick]
     subs, t = [], 0.0
     for k, c in enumerate(chunks):
-        span = active * weights[k] / total
+        if cuts_t:
+            t = 0.0 if k == 0 else cuts_t[k - 1]
+            end_k = dur + 1 if k == len(chunks) - 1 else cuts_t[k]
+        else:
+            span = active * weights[k] / total
+            end_k = dur + 1 if k == len(chunks) - 1 else t + span
         f = work / f"sub_{i:02d}_{k}.png"
         if cut.get("sub_style") == "horror":
             render_sub(c, f, "#ff3b3b", start=84)
         else:
             render_sub(c, f)
-        end = dur + 1 if k == len(chunks) - 1 else t + span
-        subs.append((f, t, end))
-        t += span
+        subs.append((f, t, end_k))
+        t = end_k
 
     inputs = ["-loop", "1", "-framerate", str(FPS), "-i", str(bg)]
     if kind == "image":
