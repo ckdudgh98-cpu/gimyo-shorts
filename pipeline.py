@@ -486,8 +486,8 @@ def narrate_whole(cuts, style, work):
             return None
         seg = work / f"seg_{i + 1:02d}.wav"
         # 문장 끝 음절이 잘리지 않도록 컷 경계 양쪽에 여유(0.15초)를 둠 (쉼 안이라 다음 문장과 겹치지 않음)
-        a = max(0.0, bounds[i] - (0.15 if i > 0 else 0.0))
-        b = min(total, bounds[i + 1] + (0.15 if i < n - 1 else 0.0))
+        a = max(0.0, bounds[i] - (0.3 if i > 0 else 0.0))
+        b = min(total, bounds[i + 1] + (0.3 if i < n - 1 else 0.0))
         run(["ffmpeg", "-y", "-i", str(full), "-af", f"atrim={a:.3f}:{b:.3f},asetpts=N/SR/TB",
              str(seg)])
         segs.append(seg)
