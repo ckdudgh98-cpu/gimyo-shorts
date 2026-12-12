@@ -9,6 +9,7 @@
 선택: PIXABAY_KEY(무료 실제 영상), FAL_MODEL, TTS_MODEL, TTS_VOICE, ALLOW_CC_BY_SA=1
 """
 import hashlib
+import shutil
 import json
 import os
 import re
@@ -54,6 +55,9 @@ def duration(path):
          "-of", "default=nw=1:nk=1", str(path)],
         capture_output=True, text=True, check=True).stdout
     return float(out.strip())
+
+
+CLIP_VER = "v1"   # 화면 연출(자막·효과·배경 등)을 바꾸면 이 값을 올리세요
 
 
 def key(*parts):
@@ -835,7 +839,19 @@ def main(script_path):
             last_still = still
         bg = work / f"bg_{i:02d}.png"
         make_background(last_still or still, title_lines, bg)
-        clips.append(make_clip(i, cut, kind, src, bg, aud, work, snow))
+        # 화면 조각 캐시: 대본·음성 길이·장면이 같으면 다시 그리지 않음 (CLIP_VER 올리면 전체 다시 그림)
+        ck = CACHE / ("clip_" + key(CLIP_VER, cut["narration"], cut["_mood"], round(duration(aud), 2), kind,
+                                    Path(str(src)).name, json.dumps(cut.get("fx", [])), str(ending),
+                                    json.dumps(title_lines, ensure_ascii=False), data.get("case_tag", ""),
+                                    json.dumps(cut.get("graphic"), sort_keys=True, ensure_ascii=False)) + ".mp4")
+        clip = work / f"clip_{i:02d}.mp4"
+        if ck.exists():
+            shutil.copy(ck, clip)
+            print(f"컷 {i} 화면 재사용 (캐시)")
+        else:
+            clip = make_clip(i, cut, kind, src, bg, aud, work, snow)
+            shutil.copy(clip, ck)
+        clips.append(clip)
         print(f"컷 {i}/{len(data['cuts'])} 완료 ({kind})")
 
     # 영상은 그대로 잇고, 나레이션은 끊김 없이 한 줄로 이어 붙여 합침 (이음새 잡음 방지)
