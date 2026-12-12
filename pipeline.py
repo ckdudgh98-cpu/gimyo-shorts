@@ -840,7 +840,7 @@ def main(script_path):
         bg = work / f"bg_{i:02d}.png"
         make_background(last_still or still, title_lines, bg)
         # 화면 조각 캐시: 대본·음성 길이·장면이 같으면 다시 그리지 않음 (CLIP_VER 올리면 전체 다시 그림)
-        ck = CACHE / ("clip_" + key(CLIP_VER, cut["narration"], cut["_mood"], round(duration(aud), 2), kind,
+        ck = CACHE / ("clip_" + key(CLIP_VER, cut["narration"], cut["_mood"], str(round(duration(aud), 2)), kind,
                                     Path(str(src)).name, json.dumps(cut.get("fx", [])), str(ending),
                                     json.dumps(title_lines, ensure_ascii=False), data.get("case_tag", ""),
                                     json.dumps(cut.get("graphic"), sort_keys=True, ensure_ascii=False)) + ".mp4")
