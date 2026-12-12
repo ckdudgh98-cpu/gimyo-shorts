@@ -890,7 +890,7 @@ def main(script_path):
     if data.get("tags"):
         up.append("[태그]\n" + ", ".join(data["tags"]))
     up.append("[업로드 시 체크] '변경되거나 합성된 콘텐츠' -> 예")
-    (out_dir / f"{slug}_upload.txt").write_text("\n\n".join(up) + "\n", encoding="utf-8")
+    (out_dir / f"{slug}_upload.txt").write_text("\n\n".join(up) + "\n", encoding="utf-8-sig")
     print(f"완성: {final} ({duration(final):.1f}초)")
 
 
