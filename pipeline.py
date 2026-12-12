@@ -416,7 +416,7 @@ def silences(path, noise="-38dB", d=0.28):
 # 문장별 분위기: 목소리 연기, 배경음 크기·추가 소리, 화면 연출
 MOODS = {
     "calm":    {"voice": "담담하고 차분하게", "bed": 0.8},
-    "tension": {"voice": "조금 빠르게, 숨죽이듯 긴장감 있게", "bed": 1.3, "layer": "heart", "visual": "tension"},
+    "tension": {"voice": "속도는 평소처럼 또렷하게 유지하고, 숨죽이듯 긴장감 있게", "bed": 1.3, "layer": "heart", "visual": "tension"},
     "shock":   {"voice": "한 박자 멈췄다가 무겁고 단호하게 끊어서", "bed": 1.0, "boom": True, "visual": "shock"},
     "eerie":   {"voice": "낮고 느리게, 소름 돋게", "bed": 1.5, "layer": "whine", "visual": "cold"},
     "sad":     {"voice": "낮고 애잔하게, 천천히", "bed": 0.7, "visual": "sad"},
