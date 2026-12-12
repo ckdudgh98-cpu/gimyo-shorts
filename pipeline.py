@@ -377,7 +377,7 @@ def say(text):
     t = re.sub(r"(\d)\s*km", r"\1킬로미터", text)
     t = re.sub(r"(\d)\s*m\b", r"\1미터", t)
     t = t.replace("°C", "도").replace("%", "퍼센트")
-    t = re.sub(r"\b5대\b", "다섯 대", t)   # 자막은 5대, 음성은 다섯 대
+    t = re.sub(r"(?<!\d)5대", "다섯 대", t)   # 자막은 5대, 음성은 다섯 대 (조사가 붙어도 변환)
     return t
 
 
