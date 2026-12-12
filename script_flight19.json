@@ -74,7 +74,10 @@
     {
       "narration": "어떤 설도 확정되지 않았습니다. 그날 바다 위에서 무슨 일이 있었을까요?",
       "image_prompt": "empty dark ocean at night under a faint moon, lonely calm, no people, no text",
-      "mood": "whisper"
+      "mood": "eerie",
+      "fx": [
+        "shake"
+      ]
     }
   ]
 }
