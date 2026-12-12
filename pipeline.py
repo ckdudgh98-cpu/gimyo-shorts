@@ -629,11 +629,11 @@ def sub_lines(text, one_line=15):
     return [" ".join(words[:best]), " ".join(words[best:])]
 
 
-def render_sub(text, out, color="white"):
+def render_sub(text, out, color="white", start=66):
     from PIL import Image, ImageDraw, ImageFont
     lines = sub_lines(text)
     tmp = ImageDraw.Draw(Image.new("RGB", (10, 10)))
-    size = 66
+    size = start
     f = ImageFont.truetype(FONT_BOLD, size)
     while max(tmp.textlength(l, font=f) for l in lines) > W - 90 and size > 44:   # 화면 밖으로 안 나가게
         size -= 2
@@ -666,7 +666,10 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     for k, c in enumerate(chunks):
         span = dur * len(c) / total
         f = work / f"sub_{i:02d}_{k}.png"
-        render_sub(c, f, "#ff3b3b" if cut.get("sub_style") == "horror" else "white")
+        if cut.get("sub_style") == "horror":
+            render_sub(c, f, "#ff3b3b", start=84)
+        else:
+            render_sub(c, f)
         end = dur + 1 if k == len(chunks) - 1 else t + span
         subs.append((f, t, end))
         t += span
