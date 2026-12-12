@@ -1,0 +1,97 @@
+{
+ "title": "약 11,000년 전 돌기둥 | 농사도 없던 시대에 누가 세웠나",
+ "title_lines": [
+  "약 11,000년 전",
+  "농사도 없던 시대의 돌기둥"
+ ],
+ "speed": 1.15,
+ "dark_voice": true,
+ "bgm": true,
+ "style": "cinematic documentary still, ancient Anatolian hilltop megalithic enclosure, T-shaped limestone pillars, muted warm-dark palette, heavy film grain, low-key lighting, 35mm lens, ominous silence, wide 16:9 frame, no text, no watermark",
+ "tts_style": "다큐멘터리 내레이터처럼 낮고 어둡게, 쉬지 않고 이어 말하며 긴장감 있게",
+ "photo_block": [
+  "Page",
+  "Volume",
+  "bodies",
+  "body",
+  "skeleton",
+  "remains",
+  "bones",
+  "morgue"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe"
+ ],
+ "case_tag": "CASE FILE · GOBEKLI TEPE",
+ "cuts": [
+  {
+   "narration": "농사도 없던 시대에, 사람들이 돌기둥 200개를 세웠습니다.",
+   "image_prompt": "ancient hilltop in southeastern Anatolia at dusk, low stone ring structures emerging from the ground, dry grassland, no people, no text",
+   "video_query": "ancient ruins hilltop sunset",
+   "photo_query": "Göbekli Tepe",
+   "fx": [
+    "shake"
+   ],
+   "mood": "shock"
+  },
+  {
+   "narration": "튀르키예 남동부 언덕, 약 11,000년 전의 일입니다. 기둥은 T자 모양입니다.",
+   "image_prompt": "massive T-shaped limestone pillars standing in a circular enclosure, carved animal reliefs, dusk light, no people, no text",
+   "mood": "calm"
+  },
+  {
+   "narration": "기둥마다 여우, 멧돼지, 뱀, 독수리가 새겨져 있습니다.",
+   "image_prompt": "close up of a carved limestone pillar with relief of a fox and a vulture, ancient, dim light, no text",
+   "mood": "tension"
+  },
+  {
+   "narration": "1995년부터 발굴이 시작됐습니다.",
+   "video_query": "ancient archaeological site stone ruins hand excavation",
+   "mood": "calm",
+   "video_avoid": [
+    "excavator",
+    "bulldozer",
+    "construction",
+    "machine",
+    "crane"
+   ]
+  },
+  {
+   "narration": "신전이었을까요, 마을이었을까요? 목적은 아직 모릅니다.",
+   "image_prompt": "empty archaeological excavation trench with stone walls, dusk, no people, no text",
+   "mood": "tension"
+  },
+  {
+   "narration": "기둥은 수십 년마다 묻히고 다시 세워졌습니다. 이유는 모릅니다.",
+   "image_prompt": "a massive T-shaped limestone monolith in a prehistoric stone enclosure in Anatolia, partly buried in earth, dim dusk light, no people, no text, no classical architecture",
+   "mood": "sad"
+  },
+  {
+   "narration": "만든 사람들은 사냥과 채집으로 살았습니다.",
+   "video_query": "prehistoric stone tools Anatolia steppe wild landscape",
+   "mood": "calm",
+   "video_avoid": [
+    "great wall",
+    "china",
+    "modern",
+    "city",
+    "building",
+    "temple"
+   ]
+  },
+  {
+   "narration": "농사도 없던 사람들이 왜 이 돌을 옮기고 세웠을까요?",
+   "image_prompt": "empty prehistoric stone enclosure with several tall T-shaped limestone monoliths on Anatolian hills at dusk, no people, no text, no Greek or Roman columns",
+   "mood": "tension"
+  },
+  {
+   "narration": "남은 건 돌뿐입니다. 그 돌이 무엇을 말하는지 아무도 모릅니다.",
+   "image_prompt": "tall T-shaped limestone monolith with carved animal reliefs in deep night, faint moonlight, prehistoric, no columns, no text, no people",
+   "mood": "eerie",
+   "fx": [
+    "shake"
+   ],
+   "sub_style": "horror"
+  }
+ ]
+}
