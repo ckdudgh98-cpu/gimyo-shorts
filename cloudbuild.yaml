@@ -46,3 +46,6 @@ substitutions:
   _BUCKET: none
 
 timeout: 2400s
+
+options:
+  machineType: E2_HIGHCPU_8
