@@ -57,7 +57,7 @@ def duration(path):
     return float(out.strip())
 
 
-CLIP_VER = "v2-align"   # 화면 연출(자막·효과·배경 등)을 바꾸면 이 값을 올리세요
+CLIP_VER = "v3-shift"   # 화면 연출(자막·효과·배경 등)을 바꾸면 이 값을 올리세요
 
 
 def key(*parts):
@@ -804,8 +804,11 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
             spans.append((t, end_k))
             t = end_k
     subs = []
+    shift = float(cut.get("sub_shift", 0) or 0)   # 대본의 sub_shift(초): 음수=자막을 앞당김, 양수=늦춤
     for k, c in enumerate(chunks):
         t, end_k = spans[k]
+        t = max(0.0, t + shift)
+        end_k = max(t + 0.2, end_k + shift)
         f = work / f"sub_{i:02d}_{k}.png"
         if cut.get("sub_style") == "horror":
             render_sub(c, f, "#ff3b3b", start=84)
@@ -1015,6 +1018,7 @@ def main(script_path):
         bg = work / f"bg_{i:02d}.png"
         make_background(last_still or still, title_lines, bg)
         # 화면 조각 캐시: 대본·음성 길이·장면이 같으면 다시 그리지 않음 (CLIP_VER 올리면 전체 다시 그림)
+        cut.setdefault("sub_shift", data.get("sub_shift", 0))
         ck = CACHE / ("clip_" + key(CLIP_VER, cut["narration"], cut["_mood"], str(round(duration(aud), 2)), kind,
                                     Path(str(src)).name, json.dumps(cut.get("fx", [])), str(ending),
                                     json.dumps(title_lines, ensure_ascii=False), data.get("case_tag", ""),
