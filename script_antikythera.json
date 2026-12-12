@@ -26,7 +26,7 @@
  "cuts": [
   {
    "narration": "약 2,000년 전 그리스 난파선에서 톱니바퀴 30여 개가 나왔어요.",
-   "image_prompt": "corroded ancient bronze gears on dark seabed, faint light through water, no people, no text",
+   "image_prompt": "ancient Greek shipwreck wreckage on a dark seabed, corroded bronze gears half buried in sand, faint blue light from the surface, no people, no text",
    "mood": "shock",
    "fx": [
     "shake"
@@ -35,39 +35,42 @@
   },
   {
    "narration": "1901년, 그리스 안티키테라 섬 앞바다. 잠수부들이 건져 올렸죠.",
-   "image_prompt": "ancient shipwreck on seabed, sea sponge diver silhouette far away, dim underwater light, no text",
+   "image_prompt": "1900s sepia archival photo style, small wooden diving boat near a rocky Greek island, sea sponge divers' rope in the water, no text",
    "mood": "calm",
-   "video_query": "underwater ancient shipwreck"
+   "video_query": "underwater ancient shipwreck",
+   "photo_query": "Antikythera shipwreck"
   },
   {
    "narration": "청동 톱니가 겹겹이 맞물린 채 상자 안에 담겨 있었어요.",
-   "image_prompt": "close up of corroded bronze gear train layered inside a wooden box, dim museum light, no people, no text",
-   "mood": "tension"
+   "image_prompt": "close-up of a corroded bronze gear train inside a dark wooden box, layered gears meshing, museum lighting, no people, no text",
+   "mood": "tension",
+   "photo_query": "Antikythera mechanism"
   },
   {
    "narration": "해와 달, 별의 움직임을 계산하던 장치로 보여요.",
-   "image_prompt": "3D cutaway of bronze gears rotating to show sun, moon and star dials, dark background, no text",
-   "mood": "eerie"
+   "image_prompt": "bronze astronomical device with engraved zodiac dial and gears, dark background, museum display case, no people, no text",
+   "mood": "eerie",
+   "photo_query": "Antikythera mechanism"
   },
   {
    "narration": "일식과 월식의 주기까지 예측한 흔적도 남아 있죠.",
-   "image_prompt": "bronze gear with engraved calendar dial, faint moonlight, close up, no people, no text",
+   "image_prompt": "ancient bronze dial with engraved Greek calendar inscriptions and a small moon-phase window, dim lighting, close-up, no people, no text",
    "mood": "tension"
   },
   {
    "narration": "만든 시기는 기원전 2세기 전후로 추정돼요.",
-   "image_prompt": "ancient Mediterranean sea at dusk, weathered stone harbor, no people, no text",
+   "image_prompt": "ancient Greek island coastline at sunset, weathered stone ruins by the Mediterranean sea, no people, no text",
    "mood": "calm"
   },
   {
    "narration": "누가 만들었는지, 어떻게 썼는지는 아직 아무도 몰라요.",
-   "image_prompt": "empty ancient workshop with bronze tools, dim candlelight, no people, no text",
+   "image_prompt": "empty ancient Greek workshop with bronze tools and unfinished gears on a wooden table, candlelight, no people, no text",
    "mood": "sad",
    "sub_style": "horror"
   },
   {
    "narration": "이 정도 기술이 존재했다는 게 믿어지시나요?",
-   "image_prompt": "single bronze gear slowly turning in darkness, faint light, no text, no people",
+   "image_prompt": "single bronze gear close-up slowly catching light in darkness, no text, no people",
    "mood": "eerie",
    "fx": [
     "shake"
