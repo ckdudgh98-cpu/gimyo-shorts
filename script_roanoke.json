@@ -27,7 +27,7 @@
   "case_tag": "CASE FILE · ROANOKE 1590",
   "cuts": [
     {
-      "narration": "1590년 8월, 영국인 식민지 로어노크 섬에는 사람이 한 명도 없었습니다.",
+      "narration": "1590년 8월, 로어노크 식민지에는 사람이 한 명도 없었습니다.",
       "image_prompt": "empty abandoned coastal settlement at dusk, wooden houses in a clearing by the sea, no people, dark overcast sky, late 16th century",
       "video_query": "dark ocean coast fog",
       "fx": [
@@ -36,7 +36,7 @@
       "mood": "shock"
     },
     {
-      "narration": "1587년, 존 화이트는 약 115명의 정착민을 이곳에 남기고 영국으로 떠났습니다.",
+      "narration": "1587년, 존 화이트는 약 115명을 이곳에 남기고 떠났습니다.",
       "graphic": {
         "type": "timeline",
         "items": [
@@ -57,53 +57,36 @@
       "mood": "calm"
     },
     {
-      "narration": "화이트는 보급을 구하러 떠났고, 돌아오기까지 3년이 걸렸습니다.",
+      "narration": "화이트는 보급을 구하러 영국으로 갔고, 돌아오기까지 3년이 걸렸습니다.",
       "video_query": "old sailing ship ocean",
       "image_prompt": "16th century English sailing ship leaving a harbor, muted colors, dramatic sky, historical painting style",
       "mood": "calm"
     },
     {
-      "narration": "1590년 8월 18일, 화이트가 도착했을 때 마을에는 사람이 없었습니다.",
-      "image_prompt": "abandoned 16th century wooden settlement in dense forest, overgrown, ruined, dusk, no people",
-      "video_query": "abandoned wooden cabin forest",
-      "mood": "eerie"
-    },
-    {
-      "narration": "울타리 기둥에는 한 단어가 새겨져 있었습니다. 크로아토안.",
+      "narration": "마을은 비어 있었습니다. 기둥에는 한 단어가 새겨져 있었습니다. 크로아토안.",
       "image_prompt": "weathered wooden post with carved marks on it, dim light, close up, no readable text, 16th century",
-      "mood": "shock"
-    },
-    {
-      "narration": "근처 나무에도 짧은 글자, CRO가 새겨져 있었습니다.",
-      "image_prompt": "tree trunk with a small carved mark, forest edge, cold dim light, no text",
       "fx": [
         "shake"
       ],
+      "mood": "shock"
+    },
+    {
+      "narration": "나무에는 CRO라는 글자도 있었습니다. 약속했던 십자 표시는 없었습니다.",
+      "image_prompt": "tree trunk with a small carved mark, forest edge, cold dim light, no text",
       "mood": "tension"
     },
     {
-      "narration": "정착민들은 조난을 알릴 때 십자 표시를 남기기로 약속했지만, 그 표시는 없었습니다.",
-      "image_prompt": "dim wooden post in a clearing, no cross carved, no text, muted historical atmosphere",
-      "mood": "tension"
-    },
-    {
-      "narration": "크로아토안은 지금의 하테라스 섬을 가리키는 이름이었고, 그곳 부족의 이름이기도 했습니다.",
+      "narration": "크로아토안은 지금의 하테라스 섬을 가리키는 이름입니다.",
       "video_query": "barrier island sunset ocean",
       "mood": "calm"
     },
     {
-      "narration": "가장 먼저 거론되는 설은 정착민들이 크로아토안 부족과 섞여 살았다는 것입니다.",
+      "narration": "가장 많이 거론되는 설은 원주민과 섞여 살았다는 것입니다.",
       "video_query": "forest village river",
       "mood": "calm"
     },
     {
-      "narration": "또 다른 설은 체사피크 만 쪽으로 옮겨갔다가 공격을 받았다는 것입니다.",
-      "video_query": "dark forest fog night",
-      "image_prompt": "dense dark forest at night with thick fog, lonely silhouette of a clearing, eerie atmosphere, no people",
-      "mood": "tension"
-    },
-    {
-      "narration": "하지만 어느 설도 확실한 증거로 확정되지는 않았습니다.",
+      "narration": "하지만 어느 설도 확정되지 않았습니다.",
       "image_prompt": "old paper letter in a dim archive, faded ink, historical manuscript, no readable text, dark",
       "mood": "sad"
     },
