@@ -5,6 +5,21 @@ steps:
     entrypoint: bash
     args: ['-c', 'mkdir -p cache && (gsutil -m -q rsync gs://${_BUCKET}/cache cache || true)']
 
+  # 1-2) 블렌더 3D 장면 미리 만들기 (파이썬 3.13 필요, 대본에 "blender"가 있을 때만)
+  - name: python:3.13-slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -e
+        if grep -q '"blender"' ${_SCRIPT}; then
+          apt-get update -qq && apt-get install -y -qq ffmpeg libxkbcommon0 libxrender1 libxi6 libxxf86vm1 libxfixes3 libxrandr2 libgl1 libsm6 >/dev/null
+          python3 -m pip install -q bpy==5.3.1 tbb
+          python3 blender_render.py ${_SCRIPT}
+        else
+          echo "블렌더 장면 없음 - 건너뜀"
+        fi
+
   # 2) 영상 만들기
   - name: mcr.microsoft.com/playwright/python:v1.48.0-jammy
     entrypoint: bash
@@ -17,6 +32,12 @@ steps:
         apt-get update -qq
         apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-cjk-extra >/dev/null
         python3 -m pip install -q fal-client pillow playwright==1.48.0 faster-whisper && python3 -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && python3 -m pip install -q whisperx
+        if grep -q '"hf"' ${_SCRIPT}; then   # HyperFrames 그래픽 (Node 20 필요)
+          if ! command -v node >/dev/null || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 20 ]; then
+            curl -fsSL https://deb.nodesource.com/setup_20.x | bash - >/dev/null && apt-get install -y -qq nodejs >/dev/null
+          fi
+          (cd hf && npm install --silent)
+        fi
         PROJECT_ID=$PROJECT_ID python3 pipeline.py ${_SCRIPT} || touch FAILED   # 실패해도 만든 이미지·음성은 먼저 저장
 
   # 3) 새로 만든 이미지·음성 보관 + 완성 영상·출처 파일 저장

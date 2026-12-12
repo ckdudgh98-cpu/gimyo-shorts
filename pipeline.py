@@ -826,6 +826,9 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
         sc = (f"[1:v]scale=1240:-2,crop={SCENE_W}:{SCENE_H}:(iw-{SCENE_W})/2:"
               f"'min(ih-{SCENE_H},ih*0.12+(ih*0.45)*t/{dur:.2f})',"
               f"eq=contrast=1.15:brightness=-0.03:saturation=0.6,colorbalance=rs=0.05:bs=-0.05,vignette=PI/4")
+    elif kind == "rendered":   # HyperFrames·블렌더로 만든 영상: 색보정 없이 그대로
+        inputs += ["-stream_loop", "-1", "-i", str(src)]
+        sc = f"[1:v]scale={SCENE_W}:{SCENE_H}:force_original_aspect_ratio=increase,crop={SCENE_W}:{SCENE_H},fps={FPS},setpts=PTS-STARTPTS"
     elif kind == "video":
         inputs += ["-stream_loop", "-1", "-i", str(src)]
         sc = (f"[1:v]scale={SCENE_W}:{SCENE_H}:force_original_aspect_ratio=increase,"
@@ -977,6 +980,22 @@ def main(script_path):
         ref = cut.get("image_from")
         if ref:
             kind, src, still = scenes[ref]
+        elif cut.get("hf") or cut.get("blender"):   # HyperFrames 그래픽 또는 블렌더 3D 장면
+            try:
+                dur_s = duration(aud) + 0.2
+                if cut.get("hf"):
+                    from hf_render import render_hf
+                    mp4 = render_hf(cut["hf"], dur_s, work / f"hf_{i:02d}.mp4")
+                else:   # 블렌더 장면은 파이썬 3.13 단계에서 미리 만들어 둔 파일을 쓴다
+                    mp4 = Path(__file__).parent / "blender_out" / f"{Path(sys.argv[1]).stem}_{key(cut['narration'])}.mp4"
+                    if not mp4.exists():
+                        raise RuntimeError("블렌더 장면 파일이 없습니다")
+                kind, src = "rendered", str(mp4)
+                still = first_frame(src, work / f"still_{i:02d}.jpg")
+            except Exception as e:
+                print(f"  그래픽 렌더 실패({e}) -> 기본 장면으로 대체")
+                kind, src = scene_source(cut, style, used, credits, data.get("photo_block", []))
+                still = first_frame(src, work / f"still_{i:02d}.jpg") if kind == "video" else src
         elif cut.get("graphic"):
             try:   # 방송용 그래픽 (웹 애니메이션 녹화)
                 from motion.render import render_graphic as motion_graphic

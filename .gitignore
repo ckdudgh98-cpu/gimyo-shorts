@@ -3,3 +3,5 @@ out/
 cache/
 __pycache__/
 *.mp4
+hf/node_modules/
+blender_out/
