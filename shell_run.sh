@@ -19,5 +19,15 @@ for S in GEMINI_API_KEY FAL_KEY PIXABAY_KEY; do
   export $S="$V"
 done
 mkdir -p work out cache
+# 이미 만든 영상은 건너뜀 (FORCE=1 이면 다시 만듦)
+NAME=$(basename "$SCRIPT" .json)
+if [ -f "out/$NAME.mp4" ] && [ "${FORCE:-0}" != "1" ]; then
+  echo "이미 만든 영상이 있어서 건너뜀: out/$NAME.mp4 (다시 만들려면 FORCE=1 bash shell_run.sh $SCRIPT)"
+  exit 0
+fi
+# 버킷에 저장된 이전 음성·이미지 캐시를 가져와서 재사용 (있을 때만)
+gsutil -m -q rsync -r "gs://shorts-$PROJECT_ID/cache" cache 2>/dev/null || true
 python3 pipeline.py "$SCRIPT"
+# 새로 만든 캐시를 버킷에 올려 다음 번에 재사용
+gsutil -m -q rsync -r cache "gs://shorts-$PROJECT_ID/cache" 2>/dev/null || true
 echo "완성: out/ 폴더 확인 (업로드는 직접)"
