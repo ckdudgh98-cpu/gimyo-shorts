@@ -57,7 +57,7 @@ def duration(path):
     return float(out.strip())
 
 
-CLIP_VER = "v1"   # 화면 연출(자막·효과·배경 등)을 바꾸면 이 값을 올리세요
+CLIP_VER = "v1-asr"   # 화면 연출(자막·효과·배경 등)을 바꾸면 이 값을 올리세요
 
 
 def key(*parts):
@@ -672,6 +672,67 @@ def first_frame(video, out):
     return out
 
 
+_WHISPER = None
+
+
+def asr_words(path):
+    """음성 인식으로 단어별 (단어, 시작초, 끝초) 목록. 실패하면 None (글자 비율 방식으로 대체)."""
+    global _WHISPER
+    if os.environ.get("NO_ASR"):
+        return None
+    try:
+        from faster_whisper import WhisperModel
+        if _WHISPER is None:
+            _WHISPER = WhisperModel(os.environ.get("ASR_MODEL", "small"), device="cpu", compute_type="int8",
+                                    download_root=str(CACHE / "whisper"))
+        segs, _ = _WHISPER.transcribe(str(path), language="ko", word_timestamps=True, beam_size=3)
+        out = [(w.word, w.start, w.end) for sg in segs for w in (sg.words or [])]
+        return out or None
+    except Exception as e:
+        print(f"  음성 인식 실패({e}) -> 글자 비율로 자막 배치")
+        return None
+
+
+def align_chunks(words, chunk_texts, dur):
+    """대본 자막 조각을 인식된 단어 시간에 맞춤. 조각마다 (시작, 끝) 초 목록, 맞지 않으면 None"""
+    from difflib import SequenceMatcher
+    norm = lambda t: re.sub(r"[^가-힣0-9]", "", t)
+    ref, bounds = "", []
+    for c in chunk_texts:
+        n = norm(c)
+        bounds.append((len(ref), len(ref) + len(n)))
+        ref += n
+    hyp, hs, he = "", [], []
+    for w, a, b in words:
+        for ch in norm(w):
+            hyp += ch
+            hs.append(a)
+            he.append(b)
+    if not ref or not hyp:
+        return None
+    sm = SequenceMatcher(None, ref, hyp, autojunk=False)
+    if sm.ratio() < 0.6:
+        print(f"  음성 인식 글자 일치율 낮음({sm.ratio():.2f}) -> 글자 비율로 자막 배치")
+        return None
+    mp = {}
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            for r in range(i1, i2):
+                mp[r] = j1 + (r - i1)
+    spans, last_end = [], 0.0
+    for k, (rs, re_) in enumerate(bounds):
+        idx = [mp[x] for x in range(rs, re_) if x in mp]
+        if idx:
+            st = max(0.0, hs[min(idx)] - 0.05)
+            en = min(dur, he[max(idx)] + 0.12)
+        else:
+            st, en = last_end, last_end
+        st = max(st, last_end)
+        spans.append((st, max(en, st + 0.2)))
+        last_end = spans[-1][1]
+    return spans
+
+
 def make_clip(i, cut, kind, src, bg, aud, work, snow):
     clip = work / f"clip_{i:02d}.mp4"
     dur = round(duration(aud) * FPS) / FPS
@@ -700,21 +761,31 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
                 m = target
             cuts_t.append(m)
             last = m
-    subs, t = [], 0.0
+    spans = None
+    if len(chunks) >= 1:
+        words = asr_words(aud)
+        if words:
+            spans = align_chunks(words, [say(c) for c in chunks], dur)
+    if spans is None:   # 음성 인식이 안 되면 쉼 위치 또는 글자 비율로 배치
+        spans, t = [], 0.0
+        for k in range(len(chunks)):
+            if cuts_t:
+                t = 0.0 if k == 0 else cuts_t[k - 1]
+                end_k = dur + 1 if k == len(chunks) - 1 else cuts_t[k]
+            else:
+                span = active * weights[k] / total
+                end_k = dur + 1 if k == len(chunks) - 1 else t + span
+            spans.append((t, end_k))
+            t = end_k
+    subs = []
     for k, c in enumerate(chunks):
-        if cuts_t:
-            t = 0.0 if k == 0 else cuts_t[k - 1]
-            end_k = dur + 1 if k == len(chunks) - 1 else cuts_t[k]
-        else:
-            span = active * weights[k] / total
-            end_k = dur + 1 if k == len(chunks) - 1 else t + span
+        t, end_k = spans[k]
         f = work / f"sub_{i:02d}_{k}.png"
         if cut.get("sub_style") == "horror":
             render_sub(c, f, "#ff3b3b", start=84)
         else:
             render_sub(c, f)
         subs.append((f, t, end_k))
-        t = end_k
 
     inputs = ["-loop", "1", "-framerate", str(FPS), "-i", str(bg)]
     if kind == "image":

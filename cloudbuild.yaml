@@ -16,7 +16,7 @@ steps:
         export DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
         apt-get update -qq
         apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-cjk-extra >/dev/null
-        python3 -m pip install -q fal-client pillow playwright==1.48.0
+        python3 -m pip install -q fal-client pillow playwright==1.48.0 faster-whisper
         PROJECT_ID=$PROJECT_ID python3 pipeline.py ${_SCRIPT} || touch FAILED   # 실패해도 만든 이미지·음성은 먼저 저장
 
   # 3) 새로 만든 이미지·음성 보관 + 완성 영상·출처 파일 저장
