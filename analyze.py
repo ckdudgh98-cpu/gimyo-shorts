@@ -109,8 +109,21 @@ def main(refs_file):
 
 def one(url):
     """영상 한 편만 분석해서 화면에 출력 (파일 저장 없음). 음성·효과음·음악·화면 포함"""
-    a = analyze_one(url)
-    print(json.dumps(a, ensure_ascii=False, indent=2))
+    vid = yt_id(url)
+    part = {"fileData": {"fileUri": f"https://www.youtube.com/watch?v={vid}", "mimeType": "video/*"}} if vid else None
+    if part is None:
+        raise ValueError("유튜브 주소만 됩니다")
+    text = gcp.gemini([part, {"text": PER_VIDEO}], json_out=False, temperature=0.2)
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[1].rsplit("```", 1)[0]
+    try:
+        print(json.dumps(json.loads(t), ensure_ascii=False, indent=2))
+    except json.JSONDecodeError:
+        print("[JSON 형식이 깨져서 원문을 그대로 출력합니다]\n")
+        print(text)
+    Path("analysis_one.txt").write_text(text, encoding="utf-8")
+    print("\n(원문 저장: analysis_one.txt)")
 
 
 if __name__ == "__main__":
