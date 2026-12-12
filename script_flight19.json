@@ -8,7 +8,7 @@
   "dark_voice": true,
   "bgm": true,
   "style": "cinematic documentary still, 1945 US Navy training flight over the Atlantic near Florida, muted cold palette, heavy film grain, low-key lighting, 35mm lens, ominous atmosphere, wide 16:9 frame, no text, no watermark",
-  "tts_style": "다큐멘터리 내레이터처럼 낮고 어둡게, 쉬지 않고 이어 말하며 긴장감 있게, 숨소리나 한숨, 호흡 소리 없이",
+  "tts_style": "다큐멘터리 내레이터처럼 낮고 어둡게, 쉬지 않고 이어 말하며 긴장감 있게",
   "photo_block": [
     "Page",
     "Volume",
