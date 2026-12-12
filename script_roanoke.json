@@ -1,0 +1,125 @@
+{
+  "title": "1590 로어노크 식민지 실종 | 115명은 어디로 사라졌나",
+  "title_lines": [
+    "1590년 8월",
+    "사람이 사라진 마을"
+  ],
+  "speed": 1.15,
+  "dark_voice": true,
+  "bgm": true,
+  "style": "cinematic documentary still, 1580s English colony on the North American coast, muted cold palette, heavy film grain, low-key lighting, 35mm lens, ominous atmosphere, wide 16:9 frame, no text, no watermark",
+  "tts_style": "다큐멘터리 내레이터처럼 낮고 어둡게, 쉬지 않고 이어 말하며 긴장감 있게",
+  "photo_block": [
+    "Page",
+    "Volume",
+    "autopsy",
+    "bodies",
+    "body",
+    "corpse",
+    "skeleton",
+    "remains",
+    "bones",
+    "morgue"
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Lost_Colony",
+    "https://en.wikipedia.org/wiki/Roanoke_Colony"
+  ],
+  "case_tag": "CASE FILE · ROANOKE 1590",
+  "cuts": [
+    {
+      "narration": "1590년 8월, 로어노크 섬의 식민지에는 사람이 한 명도 없었습니다.",
+      "image_prompt": "empty abandoned coastal settlement at dusk, wooden houses in a clearing by the sea, no people, dark overcast sky, late 16th century",
+      "video_query": "dark ocean coast fog",
+      "fx": [
+        "snow"
+      ],
+      "mood": "shock"
+    },
+    {
+      "narration": "1587년, 영국인 115명이 이곳에 식민지를 세웠습니다.",
+      "graphic": {
+        "type": "counter",
+        "from": 115,
+        "to": 0,
+        "suffix": "명",
+        "label": "1587년 정착 인원 → 1590년 발견 시"
+      },
+      "mood": "calm"
+    },
+    {
+      "narration": "총독 존 화이트는 보급을 구하러 영국으로 돌아갔습니다.",
+      "video_query": "old sailing ship ocean",
+      "photo_query": "incategory:\"Roanoke_Colony\" map",
+      "image_prompt": "16th century English sailing ship leaving a harbor, muted colors, dramatic sky, historical painting style",
+      "mood": "calm"
+    },
+    {
+      "narration": "3년 뒤 돌아왔을 때, 울타리는 무너져 있었고 집들은 사라져 있었습니다.",
+      "image_prompt": "abandoned 16th century wooden palisade fort in dense forest, overgrown with vines, ruined, dusk, no people",
+      "video_query": "abandoned wooden cabin forest",
+      "mood": "eerie"
+    },
+    {
+      "narration": "나무 기둥에는 한 단어가 새겨져 있었습니다. 크로아토안.",
+      "image_prompt": "weathered wooden post with carved marks on it, dim light, close up, no readable text, 16th century",
+      "mood": "shock"
+    },
+    {
+      "narration": "나무에는 짧게 잘린 표시도 있었습니다. 하지만 조난을 알리는 십자 표시는 없었습니다.",
+      "image_prompt": "tree trunk with a small carved mark, forest edge, cold dim light, no text",
+      "fx": [
+        "shake"
+      ],
+      "mood": "tension"
+    },
+    {
+      "narration": "크로아토안은 근처 섬의 이름이었고, 그곳에 살던 원주민 부족의 이름이기도 했습니다.",
+      "video_query": "barrier island sunset ocean",
+      "mood": "calm"
+    },
+    {
+      "narration": "화이트는 배를 구하러 영국에 머무르다 3년 뒤에야 돌아왔습니다.",
+      "graphic": {
+        "type": "timeline",
+        "items": [
+          [
+            "1587",
+            "식민지 건설, 화이트 영국으로 출발"
+          ],
+          [
+            "1590",
+            "화이트가 돌아와 빈 마을 발견"
+          ],
+          [
+            "이후",
+            "115명의 행방을 말하는 기록 없음"
+          ]
+        ]
+      },
+      "mood": "calm"
+    },
+    {
+      "narration": "왜 사라졌는지, 지금까지도 확실하게 말할 수 있는 사람은 없습니다.",
+      "video_query": "dark forest fog night",
+      "image_prompt": "dense dark forest at night with thick fog, lonely silhouette of a clearing, eerie atmosphere, no people",
+      "mood": "tension"
+    },
+    {
+      "narration": "가장 많이 거론되는 가설은 원주민과의 충돌, 식량 부족, 그리고 폭풍입니다.",
+      "video_query": "stormy ocean waves dark sky",
+      "mood": "calm"
+    },
+    {
+      "narration": "하지만 이것을 증명하는 확실한 증거는 아직 없습니다.",
+      "image_prompt": "old paper letter in a dim archive, faded ink, historical manuscript, no readable text, dark",
+      "mood": "sad"
+    },
+    {
+      "narration": "115명이 어디로 사라졌는지, 그 한 단어는 지금도 답을 주지 않습니다.",
+      "video_query": "empty dark forest path",
+      "image_prompt": "empty forest path at night, faint light at the far end, ominous calm, no people",
+      "mood": "whisper"
+    }
+  ]
+}
