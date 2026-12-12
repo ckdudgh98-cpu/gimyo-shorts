@@ -65,7 +65,8 @@
     {
       "narration": "텐트 안엔 신발과 외투가 그대로였죠.",
       "photo_query": "incategory:\"Dyatlov_Pass_incident\" tent",
-      "image_prompt": "a half-collapsed canvas tent buried in snow, boots and coats visible inside, overcast daylight, documentary photo"
+      "image_prompt": "a half-collapsed canvas tent buried in snow, boots and coats visible inside, overcast daylight, documentary photo",
+      "photo_file": "Dyatlov Pass incident 02.jpg"
     },
     {
       "narration": "그런데 발자국은 양말과 맨발로, 숲을 향해 있었습니다.",

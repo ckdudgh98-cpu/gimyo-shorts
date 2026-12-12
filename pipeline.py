@@ -673,9 +673,9 @@ def main(script_path):
 
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--photo-test":
-        res = commons_search(sys.argv[2])
+        res = commons_search(sys.argv[2], limit=50)
         print(f"'{sys.argv[2]}' 쓸 수 있는 사진 {len(res)}장")
-        for r in res[:10]:
+        for r in res[:40]:
             print(f"- {r['title']} | {r['license']} | {r['author'][:40]}\n  {r['page']}")
         sys.exit(0)
     if not FONT_BLACK or not FONT_BOLD:
