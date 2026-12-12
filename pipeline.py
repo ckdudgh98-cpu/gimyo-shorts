@@ -459,13 +459,15 @@ def narrate_whole(cuts, style, work):
     chars = [max(1, len(l.replace(" ", ""))) for l in lines]
     rate = sum(chars) / total
     # 컷 경계는 글자 수로 예상한 위치 근처의 충분히 긴 쉼에서 고름 (문장 중간 쉼에서 끊기지 않게)
-    pool = [x for x in silences(full) if x[1] - x[0] >= 0.3]
+    pool = [x for x in silences(full) if x[1] - x[0] >= 0.5]
     cutpts = []
     for k in range(1, n):
         if not pool:
             break
         target = total * sum(chars[:k]) / sum(chars)
-        best = min(pool, key=lambda x: abs((x[0] + x[1]) / 2 - target))
+        near = [x for x in pool if abs((x[0] + x[1]) / 2 - target) <= 2.5]
+        # 예상 위치 근처에서 가장 긴 쉼(문장/줄 끝 쉼)을 고름
+        best = max(near, key=lambda x: x[1] - x[0]) if near else min(pool, key=lambda x: abs((x[0] + x[1]) / 2 - target))
         pool.remove(best)
         cutpts.append((best[0] + best[1]) / 2)
     if len(cutpts) < n - 1:
