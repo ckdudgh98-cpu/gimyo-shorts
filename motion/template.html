@@ -50,7 +50,25 @@ let G = window.G || {type:"counter", to:-30, from:0, suffix:"°C", label:"1959�
 let draw = null;
 
 /* ---------- 1. 숫자 카운터 (온도계) ---------- */
+function setupNumber(){
+  const label = txt(540,160,G.label||"",38,{"text-anchor":"middle",fill:"#9aa6b2","font-weight":500});
+  const num = txt(540,360,"0",190,{"text-anchor":"middle","font-weight":900,fill:"#e9eef3","letter-spacing":"-4"});
+  const unit = txt(540,440,G.suffix||"",56,{"text-anchor":"middle","font-weight":700,fill:"#e3262f"});
+  el("rect",{x:240,y:480,width:600,height:8,rx:4,fill:"rgba(255,255,255,.1)"});
+  const bar = el("rect",{x:240,y:480,width:0,height:8,rx:4,fill:"#e3262f",filter:"url(#glow)"});
+  return t=>{
+    const p = easeIO((t-.25)/1.6);
+    const v = G.from + (G.to-G.from)*p;
+    num.textContent = Math.round(v).toLocaleString("ko-KR");
+    num.setAttribute("filter", p>.98?"url(#glow)":"");
+    label.setAttribute("opacity", ease(t/.5));
+    unit.setAttribute("opacity", ease((t-1.6)/.4));
+    bar.setAttribute("width", 600*p);
+  };
+}
+
 function setupCounter(){
+  if(!/°/.test(G.suffix||"")) return setupNumber();   // 온도가 아니면 일반 숫자 카운터
   const g = el("g");
   const tx=150, top=120, bot=470;
   el("rect",{x:tx-16,y:top,width:32,height:bot-top,rx:16,fill:"rgba(255,255,255,.05)",stroke:"rgba(255,255,255,.18)","stroke-width":2},g);

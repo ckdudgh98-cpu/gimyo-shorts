@@ -24,6 +24,12 @@ steps:
     entrypoint: bash
     args: ['-c', 'gsutil -m -q rsync cache gs://${_BUCKET}/cache; if [ -f FAILED ]; then echo "영상 제작 실패 - 위 로그 확인"; exit 1; fi; gsutil -m -q cp out/* gs://${_BUCKET}/videos/']
 
+  # 4) 유튜브 자동 업로드 (python3 upload.py setup 으로 설정한 경우에만)
+  - name: python:3.11-slim
+    entrypoint: bash
+    secretEnv: ['YOUTUBE_TOKEN']
+    args: ['-c', 'S=${_SCRIPT}; python3 upload.py out/$${S%.json}.mp4 ${_SCRIPT}']
+
 availableSecrets:
   secretManager:
     - versionName: projects/$PROJECT_ID/secrets/FAL_KEY/versions/latest
@@ -32,6 +38,8 @@ availableSecrets:
       env: GEMINI_API_KEY
     - versionName: projects/$PROJECT_ID/secrets/PIXABAY_KEY/versions/latest
       env: PIXABAY_KEY
+    - versionName: projects/$PROJECT_ID/secrets/YOUTUBE_TOKEN/versions/latest
+      env: YOUTUBE_TOKEN
 
 substitutions:
   _SCRIPT: script_diatlov.json

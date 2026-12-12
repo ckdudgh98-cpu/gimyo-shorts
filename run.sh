@@ -37,6 +37,13 @@ for NAME in FAL_KEY GEMINI_API_KEY PIXABAY_KEY; do
   done
 done
 
+# 유튜브 업로드 설정 자리 (설정 전에는 none -> 업로드 건너뜀)
+gcloud secrets describe YOUTUBE_TOKEN >/dev/null 2>&1 || { gcloud secrets create YOUTUBE_TOKEN --replication-policy=automatic --quiet >/dev/null; printf none | gcloud secrets versions add YOUTUBE_TOKEN --data-file=- --quiet >/dev/null; }
+for SA in "$PN@cloudbuild.gserviceaccount.com" "$PN-compute@developer.gserviceaccount.com"; do
+  gcloud secrets add-iam-policy-binding YOUTUBE_TOKEN --member="serviceAccount:$SA" \
+    --role=roles/secretmanager.secretAccessor --quiet >/dev/null 2>&1 || true
+done
+
 echo "[3/5] 영상 저장소 확인 중..."
 if ! gcloud storage buckets describe "gs://$BUCKET" >/dev/null 2>&1; then
   gcloud storage buckets create "gs://$BUCKET" --location=asia-northeast3 --quiet
