@@ -107,5 +107,14 @@ def main(refs_file):
     print("\nformula.json 저장 완료 (클라우드 저장소에도 보관). 이제 대본 자동 작성에 쓰입니다.")
 
 
+def one(url):
+    """영상 한 편만 분석해서 화면에 출력 (파일 저장 없음). 음성·효과음·음악·화면 포함"""
+    a = analyze_one(url)
+    print(json.dumps(a, ensure_ascii=False, indent=2))
+
+
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "refs.txt")
+    if len(sys.argv) > 2 and sys.argv[1] == "--one":
+        one(sys.argv[2])
+    else:
+        main(sys.argv[1] if len(sys.argv) > 1 else "refs.txt")
