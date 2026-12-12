@@ -1,3 +1,16 @@
 # 분석할 영상: 한 줄에 하나씩  유튜브주소 | 조회수
-# 조회수 높은 영상과 낮은 영상을 섞을수록 공식이 정확해집니다 (20편 이상 추천)
+# 기묘한 밤 채널 쇼츠 (조회수 높은 것부터)
 https://youtube.com/shorts/1G7NJmiTKtM | 1670000
+https://youtube.com/shorts/m9X421X2TPM | 1250000
+https://youtube.com/shorts/m8tIRxQFDpI | 420000
+https://youtube.com/shorts/j6PrdgWDh3E | 230000
+https://youtube.com/shorts/RMyOl2hC1_0 | 230000
+https://youtube.com/shorts/x_7wN2XiqsY | 210000
+https://youtube.com/shorts/sCC92o1nplQ | 210000
+https://youtube.com/shorts/vT1xSX3DP8s | 250000
+https://youtube.com/shorts/P6xoVDXDSBk | 170000
+https://youtube.com/shorts/rELqOrHwqY0 | 110000
+https://youtube.com/shorts/D5JVgDUVFVc | 89000
+https://youtube.com/shorts/ODuuP1dOolM | 60000
+https://youtube.com/shorts/gCe4eSBniiU | 48000
+https://youtube.com/shorts/JHMJFk4Y4-g | 44000
