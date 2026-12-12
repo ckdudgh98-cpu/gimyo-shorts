@@ -314,7 +314,12 @@ def pixabay_video(query, used, credits, desc="", avoid=()):
 
 
 def scene_source(cut, style, used, credits, block):
-    """(종류, 경로) 돌려줌. 종류: video / image. 우선순위: 실제 영상 > 실제 사진 > AI 이미지"""
+    """(종류, 경로) 돌려줌. 종류: video / image. 우선순위: 직접 준 이미지 > 실제 영상 > 실제 사진 > AI 이미지"""
+    if cut.get("user_image"):   # 사용자가 직접 준 이미지 (assets/ 폴더, 저작권 확인된 것만)
+        up = Path(__file__).parent / "assets" / cut["user_image"]
+        if up.exists():
+            return "image", str(up)
+        print(f"  직접 준 이미지 없음: {up}")
     q = cut.get("video_query")
     if q:
         try:
