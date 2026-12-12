@@ -77,7 +77,8 @@
       "mood": "eerie",
       "fx": [
         "shake"
-      ]
+      ],
+      "sub_style": "horror"
     }
   ]
 }

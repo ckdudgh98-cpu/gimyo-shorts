@@ -615,7 +615,7 @@ def sub_lines(text, one_line=15):
     return [" ".join(words[:best]), " ".join(words[best:])]
 
 
-def render_sub(text, out):
+def render_sub(text, out, color="white"):
     from PIL import Image, ImageDraw, ImageFont
     lines = sub_lines(text)
     tmp = ImageDraw.Draw(Image.new("RGB", (10, 10)))
@@ -633,7 +633,7 @@ def render_sub(text, out):
     x0 = (W - w) // 2
     d.rectangle([x0, 0, x0 + w, h], fill=(0, 0, 0, 255))
     for i, (l, lw) in enumerate(zip(lines, widths)):
-        d.text(((W - lw) / 2, pad / 2 + i * lh), l, font=f, fill="white")
+        d.text(((W - lw) / 2, pad / 2 + i * lh), l, font=f, fill=color)
     im.save(out)
 
 
@@ -652,7 +652,7 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
     for k, c in enumerate(chunks):
         span = dur * len(c) / total
         f = work / f"sub_{i:02d}_{k}.png"
-        render_sub(c, f)
+        render_sub(c, f, "#ff3b3b" if cut.get("sub_style") == "horror" else "white")
         end = dur + 1 if k == len(chunks) - 1 else t + span
         subs.append((f, t, end))
         t += span
@@ -843,7 +843,7 @@ def main(script_path):
         ck = CACHE / ("clip_" + key(CLIP_VER, cut["narration"], cut["_mood"], str(round(duration(aud), 2)), kind,
                                     Path(str(src)).name, json.dumps(cut.get("fx", [])), str(ending),
                                     json.dumps(title_lines, ensure_ascii=False), data.get("case_tag", ""),
-                                    json.dumps(cut.get("graphic"), sort_keys=True, ensure_ascii=False)) + ".mp4")
+                                    json.dumps(cut.get("graphic"), sort_keys=True, ensure_ascii=False), *([cut["sub_style"]] if cut.get("sub_style") else []))) + ".mp4")
         clip = work / f"clip_{i:02d}.mp4"
         if ck.exists():
             shutil.copy(ck, clip)
