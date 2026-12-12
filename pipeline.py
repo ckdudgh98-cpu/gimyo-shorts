@@ -695,6 +695,7 @@ def asr_words(path, script_text=None):
             out = [(w["word"], float(w["start"]), float(w["end"]))
                    for sg in res.get("segments", []) for w in sg.get("words", []) if "start" in w and "end" in w]
             if out:
+                print(f"  [자막] 강제 정렬 성공: 단어 {len(out)}개")
                 return out
         except Exception as e:
             print(f"  강제 정렬 실패({str(e)[:120]}) -> 음성 인식으로 대체")
@@ -785,6 +786,7 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
         if words:
             spans = align_chunks(words, [say(c) for c in chunks], dur)
     if spans is None:   # 음성 인식이 안 되면 쉼 위치 또는 글자 비율로 배치
+        print("  [자막] 예전 방식(쉼/글자 비율)으로 배치")
         spans, t = [], 0.0
         for k in range(len(chunks)):
             if cuts_t:
