@@ -57,7 +57,7 @@ def duration(path):
     return float(out.strip())
 
 
-CLIP_VER = "v1-asr"   # 화면 연출(자막·효과·배경 등)을 바꾸면 이 값을 올리세요
+CLIP_VER = "v2-align"   # 화면 연출(자막·효과·배경 등)을 바꾸면 이 값을 올리세요
 
 
 def key(*parts):
@@ -673,13 +673,31 @@ def first_frame(video, out):
 
 
 _WHISPER = None
+_ALIGN = None
 
 
-def asr_words(path):
-    """음성 인식으로 단어별 (단어, 시작초, 끝초) 목록. 실패하면 None (글자 비율 방식으로 대체)."""
-    global _WHISPER
+def asr_words(path, script_text=None):
+    """대본을 음성에 맞추는 강제 정렬(WhisperX) -> 단어별 (단어, 시작초, 끝초).
+    대본 글자를 알고 있으니 음성 인식 대신 정렬을 씀. 실패하면 음성 인식(faster-whisper)으로, 그것도 안 되면 None."""
+    global _WHISPER, _ALIGN
     if os.environ.get("NO_ASR"):
         return None
+    if script_text:
+        try:
+            import whisperx
+            audio = whisperx.load_audio(str(path))
+            if _ALIGN is None:
+                _ALIGN = whisperx.load_align_model(language_code="ko", device="cpu")
+            model_a, meta = _ALIGN
+            dur = len(audio) / 16000.0
+            res = whisperx.align([{"text": script_text, "start": 0.0, "end": dur}], model_a, meta, audio, "cpu",
+                                 return_char_alignments=False)
+            out = [(w["word"], float(w["start"]), float(w["end"]))
+                   for sg in res.get("segments", []) for w in sg.get("words", []) if "start" in w and "end" in w]
+            if out:
+                return out
+        except Exception as e:
+            print(f"  강제 정렬 실패({str(e)[:120]}) -> 음성 인식으로 대체")
     try:
         from faster_whisper import WhisperModel
         if _WHISPER is None:
@@ -763,7 +781,7 @@ def make_clip(i, cut, kind, src, bg, aud, work, snow):
             last = m
     spans = None
     if len(chunks) >= 1:
-        words = asr_words(aud)
+        words = asr_words(aud, " ".join(say(c) for c in chunks))
         if words:
             spans = align_chunks(words, [say(c) for c in chunks], dur)
     if spans is None:   # 음성 인식이 안 되면 쉼 위치 또는 글자 비율로 배치
