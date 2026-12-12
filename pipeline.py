@@ -682,6 +682,18 @@ def main(script_path):
             lines.append(f"- {c['title']} / {c['author']} / {c['license']} / {c['page']}")
         (out_dir / f"{slug}_credits.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         print("\n".join(lines))
+    # 수동 업로드용: 제목·설명·태그를 한 파일에 (출처 포함)
+    up = [f"[제목]\n{data.get('title', '')}", f"[설명]\n{data.get('yt_description', '')}"]
+    cf = out_dir / f"{slug}_credits.txt"
+    if cf.exists():
+        up.append(cf.read_text(encoding="utf-8"))
+    if data.get("sources"):
+        up.append("[참고 자료]\n" + "\n".join(data["sources"]))
+    up.append("※ 일부 장면은 AI로 재연한 이미지입니다.\n#shorts #미스터리 #기묘한기록")
+    if data.get("tags"):
+        up.append("[태그]\n" + ", ".join(data["tags"]))
+    up.append("[업로드 시 체크] '변경되거나 합성된 콘텐츠' -> 예")
+    (out_dir / f"{slug}_upload.txt").write_text("\n\n".join(up) + "\n", encoding="utf-8")
     print(f"완성: {final} ({duration(final):.1f}초)")
 
 
