@@ -33,7 +33,6 @@ WRITE = """너는 미스터리 쇼츠 채널 '기묘한 기록'의 대본 작가
   · video_query(영어 2~4단어, Pixabay 영상 검색용): 풍경·배경·분위기 컷에 반드시 넣어.
   · photo_query: 실제 기록 사진이 있을 법한 컷에는 'incategory:"커먼즈분류이름" 키워드' 형식으로 넣어.
   · image_prompt(영어, 사실적인 다큐 재연 장면, 사람 얼굴 클로즈업·시신·피 금지): 위 두 검색어로 실제 자료가 없을 것 같은 컷에만 예비로 넣어.
-  photo_query 를 'incategory:"커먼즈분류이름" 키워드' 형식으로.
 - fx: 눈/비/폭풍 장면은 ["snow"].
 - mood: 컷마다 하나. calm(담담한 설명) / tension(긴장 고조) / shock(충격 사실·반전) / eerie(소름 돋는 디테일) /
   sad(희생·비극) / whisper(마지막 컷 전용). 컷 1은 shock, 마지막 컷은 whisper. 같은 mood가 3번 이상 연속되지 않게.
