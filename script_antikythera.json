@@ -25,7 +25,7 @@
  "case_tag": "CASE FILE · ANTIKYTHERA",
  "cuts": [
   {
-   "narration": "약 2,000년 전 그리스 배 난파선에서 톱니바퀴 30여 개가 나왔습니다.",
+   "narration": "약 2,000년 전 그리스 난파선에서 톱니바퀴 30여 개가 나왔어요.",
    "image_prompt": "corroded ancient bronze gears on dark seabed, faint light through water, no people, no text",
    "mood": "shock",
    "fx": [
@@ -34,39 +34,39 @@
    "photo_query": "Antikythera mechanism"
   },
   {
-   "narration": "1901년, 그리스 안티키테라 섬 앞바다에서 발견됐습니다.",
+   "narration": "1901년, 그리스 안티키테라 섬 앞바다. 잠수부들이 건져 올렸죠.",
    "image_prompt": "ancient shipwreck on seabed, sea sponge diver silhouette far away, dim underwater light, no text",
    "mood": "calm",
    "video_query": "underwater ancient shipwreck"
   },
   {
-   "narration": "청동 톱니바퀴들이 겹겹이 맞물린 채 상자 안에 들어 있었습니다.",
+   "narration": "청동 톱니가 겹겹이 맞물린 채 상자 안에 담겨 있었어요.",
    "image_prompt": "close up of corroded bronze gear train layered inside a wooden box, dim museum light, no people, no text",
    "mood": "tension"
   },
   {
-   "narration": "이 장치는 해와 달, 별의 움직임을 계산한 것으로 보입니다.",
+   "narration": "해와 달, 별의 움직임을 계산하던 장치로 보여요.",
    "image_prompt": "3D cutaway of bronze gears rotating to show sun, moon and star dials, dark background, no text",
    "mood": "eerie"
   },
   {
-   "narration": "일식과 월식의 주기를 예측한 흔적도 남아 있습니다.",
+   "narration": "일식과 월식의 주기까지 예측한 흔적도 남아 있죠.",
    "image_prompt": "bronze gear with engraved calendar dial, faint moonlight, close up, no people, no text",
    "mood": "tension"
   },
   {
-   "narration": "만든 시기는 기원전 2세기 전후로 추정됩니다.",
+   "narration": "만든 시기는 기원전 2세기 전후로 추정돼요.",
    "image_prompt": "ancient Mediterranean sea at dusk, weathered stone harbor, no people, no text",
    "mood": "calm"
   },
   {
-   "narration": "누가 만들었는지, 어떻게 쓰였는지는 아직 확실하지 않습니다.",
+   "narration": "누가 만들었는지, 어떻게 썼는지는 아직 아무도 몰라요.",
    "image_prompt": "empty ancient workshop with bronze tools, dim candlelight, no people, no text",
    "mood": "sad",
    "sub_style": "horror"
   },
   {
-   "narration": "고대 기술의 수준은 어디까지였을까요?",
+   "narration": "이 정도 기술이 존재했다는 게 믿어지시나요?",
    "image_prompt": "single bronze gear slowly turning in darkness, faint light, no text, no people",
    "mood": "eerie",
    "fx": [
