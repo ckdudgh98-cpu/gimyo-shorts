@@ -529,7 +529,7 @@ def tighten_audio(src, dst, speed, dark=True, ending=False):
     tmp = Path(str(dst) + ".tmp.wav")
     run(["ffmpeg", "-y", "-i", str(src), "-af", af, "-ar", "44100", "-ac", "2", str(tmp)])
     import math
-    PAUSE = float(os.environ.get("SENTENCE_PAUSE", "0.4"))   # 문장 끝 뒤 쉼(초)
+    PAUSE = float(os.environ.get("SENTENCE_PAUSE", "0.7"))   # 문장 끝 뒤 쉼(초)
     D = math.ceil((duration(tmp) + PAUSE) * FPS) / FPS          # 쉼 + 프레임 정렬
     run(["ffmpeg", "-y", "-i", str(tmp), "-af", f"apad,atrim=0:{D:.4f}", "-ar", "44100", "-ac", "2", str(dst)])
     tmp.unlink()
