@@ -513,8 +513,9 @@ def gen_audio(text, style, path):
 
 def tighten_audio(src, dst, speed, dark=True, ending=False):
     """앞뒤 무음만 다듬고(말 중간은 건드리지 않음) 속도·톤 정리, 영상 프레임 단위로 길이 맞춤"""
-    trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03"
-    af = f"aresample=24000,{trim},areverse,{trim},areverse"
+    # 앞 무음만 자른다. 뒤쪽은 자르지 않아서 문장 끝 발음이 잘리지 않게 함
+    trim = "silenceremove=start_periods=1:start_threshold=-60dB:start_silence=0.03"
+    af = f"aresample=24000,{trim}"
     pitch = float(os.environ.get("VOICE_PITCH", "1.0")) if dark else 1.0
     if abs(pitch - 1.0) > 0.005:
         af += f",asetrate={int(24000 * pitch)},aresample=24000"
@@ -523,8 +524,6 @@ def tighten_audio(src, dst, speed, dark=True, ending=False):
         af += f",atempo={tempo:.4f}"
     if dark:
         af += ",equalizer=f=160:t=q:w=1.2:g=1.5,acompressor=threshold=0.2:ratio=2:attack=15:release=250"
-    if ending:   # 마지막 문장만: 낮게 울리며 사라지는 여운
-        af += ",aecho=0.8:0.6:90|180:0.22|0.12,apad=pad_dur=0.9"
     af += ",afade=t=in:d=0.02,areverse,afade=t=in:d=0.06,areverse"
     tmp = Path(str(dst) + ".tmp.wav")
     run(["ffmpeg", "-y", "-i", str(src), "-af", af, "-ar", "44100", "-ac", "2", str(tmp)])

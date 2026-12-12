@@ -111,7 +111,7 @@ def main(topic):
             break
         print("  고칠 점: " + " / ".join(problems))
         prompt += "\n\n[직전 결과 문제] " + " / ".join(problems) + " -> 반드시 고쳐서 다시 써."
-    script.update({"speed": 1.08, "dark_voice": True, "bgm": True, "style": STYLE,
+    script.update({"speed": 1.15, "dark_voice": True, "bgm": True, "style": STYLE,
                    "tts_style": "다큐멘터리 내레이터처럼 낮고 담담하게",
                    "photo_block": ["body", "bodies", "corpse", "autopsy", "morgue", "тело", "тела", "труп",
                                    "Volume", "Page", "verso"],
