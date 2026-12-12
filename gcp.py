@@ -55,8 +55,11 @@ def studio_post(model, body, timeout=300):
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         data=json.dumps(b).encode(), headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"],
                                               "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"AI Studio {model} {e.code}: {e.read().decode(errors='replace')[:300]}")
 
 
 def post_any(model, url, body):
@@ -66,7 +69,7 @@ def post_any(model, url, body):
         try:
             return studio_post(model, body)
         except Exception as e:
-            print(f"  AI Studio {model} 실패 -> Vertex 시도 ({str(e)[:80]})")
+            print(f"  AI Studio {model} 실패 -> Vertex 시도 ({str(e)[:300]})")
     return post(url, body)
 
 
