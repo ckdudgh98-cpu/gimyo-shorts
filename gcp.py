@@ -73,7 +73,7 @@ def post_any(model, url, body):
     return post(url, body)
 
 
-TEXT_MODELS = ["gemini-3.1-pro", "gemini-3.1-flash", "gemini-2.5-pro", "gemini-2.5-flash"]
+TEXT_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro"]
 
 
 def gemini(parts, json_out=False, search=False, models=None, temperature=0.7):
