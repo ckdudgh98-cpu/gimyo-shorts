@@ -1,0 +1,82 @@
+{
+  "title": "약 1만 1천 년 전 돌기둥 | 농사도 없던 시대에 누가 세웠나",
+  "title_lines": [
+    "약 1만 1천 년 전",
+    "농사도 없던 시대의 돌기둥"
+  ],
+  "speed": 1.2,
+  "dark_voice": true,
+  "bgm": true,
+  "style": "cinematic documentary still, ancient Anatolian hilltop megalithic enclosure, T-shaped limestone pillars, muted warm-dark palette, heavy film grain, low-key lighting, 35mm lens, ominous silence, wide 16:9 frame, no text, no watermark",
+  "tts_style": "다큐멘터리 내레이터처럼 낮고 어둡게, 쉬지 않고 이어 말하며 긴장감 있게",
+  "photo_block": [
+    "Page",
+    "Volume",
+    "bodies",
+    "body",
+    "skeleton",
+    "remains",
+    "bones",
+    "morgue"
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe"
+  ],
+  "case_tag": "CASE FILE · GOBEKLI TEPE",
+  "cuts": [
+    {
+      "narration": "튀르키예 남동부의 한 언덕. 약 1만 1천 년 전, 아직 농사도 없던 시대입니다.",
+      "image_prompt": "ancient hilltop in southeastern Anatolia at dusk, low stone ring structures emerging from the ground, dry grassland, no people, no text",
+      "video_query": "ancient ruins hilltop sunset",
+      "photo_query": "Göbekli Tepe",
+      "fx": [
+        "shake"
+      ],
+      "mood": "shock"
+    },
+    {
+      "narration": "사람들은 이곳에 거대한 T자형 돌기둥을 세웠습니다. 기둥은 약 200개로 추정됩니다.",
+      "image_prompt": "massive T-shaped limestone pillars standing in a circular enclosure, carved animal reliefs, dusk light, no people, no text",
+      "mood": "calm"
+    },
+    {
+      "narration": "기둥마다 여우, 멧돼지, 뱀, 독수리가 새겨져 있습니다.",
+      "image_prompt": "close up of a carved limestone pillar with relief of a fox and a vulture, ancient, dim light, no text",
+      "mood": "tension"
+    },
+    {
+      "narration": "1963년 처음 조사됐지만, 그 가치를 알아본 건 1994년. 발굴은 1995년에 시작됐습니다.",
+      "video_query": "archaeological excavation trench stone",
+      "mood": "calm"
+    },
+    {
+      "narration": "신전이었을까요, 마을이었을까요? 목적은 아직 확정되지 않았습니다.",
+      "image_prompt": "empty archaeological excavation trench with stone walls, dusk, no people, no text",
+      "mood": "tension"
+    },
+    {
+      "narration": "기둥은 수십 년마다 흙에 묻히고, 새 돌로 다시 세워졌습니다. 이유는 알려지지 않았습니다.",
+      "image_prompt": "a stone pillar partly buried in earth beside a newer standing stone, ancient site, dim light, no text",
+      "mood": "sad"
+    },
+    {
+      "narration": "만든 사람들은 사냥과 채집으로 살았고, 일부는 초기 곡식을 먹었습니다.",
+      "video_query": "hunter gatherer ancient landscape",
+      "mood": "calm"
+    },
+    {
+      "narration": "농사도 없던 사람들이 왜 이 돌을 옮기고 세웠을까요?",
+      "image_prompt": "silhouettes of ancient people hauling a heavy stone on a dusk hillside, no faces, no text",
+      "mood": "tension"
+    },
+    {
+      "narration": "남은 건 돌뿐입니다. 그 돌이 무엇을 말하는지는 아직 아무도 모릅니다.",
+      "image_prompt": "ancient carved pillar silhouette in deep night, faint moonlight, ominous, no text, no people",
+      "mood": "eerie",
+      "fx": [
+        "shake"
+      ],
+      "sub_style": "horror"
+    }
+  ]
+}
